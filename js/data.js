@@ -29,6 +29,12 @@ const NETWORKS = {
     blurb: "Combo data and voice mashup bundles at sharp agent rates.",
     prefixes: ["024", "025", "053", "054", "055", "059", "026", "027", "056", "057"],
   },
+  mtn_mashup: {
+    id: "mtn_mashup",
+    name: "MTN Mashup",
+    blurb: "MTN combo data and voice mashup bundles.",
+    prefixes: ["024", "025", "053", "054", "055", "059"],
+  },
   mtn_special: {
     id: "mtn_special",
     name: "MTN Special",
