@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SWIFT_BASE = "https://ihrvvniomtoofrjkmalb.supabase.co/functions/v1/api/v1";
+const DATAPLUG_BASE = "https://api.dataplug.store/functions/v1";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -292,7 +292,8 @@ function mapDelivery(status: string | undefined) {
     s === "delivered" ||
     s === "sent" ||
     s === "done" ||
-    s === "ok"
+    s === "ok" ||
+    s === "true"
   ) {
     return "delivered";
   }
@@ -300,6 +301,27 @@ function mapDelivery(status: string | undefined) {
     return "failed";
   }
   return "processing";
+}
+
+async function dataplugJson(path: string, init: RequestInit = {}) {
+  const key = Deno.env.get("DATAPLUG_API_KEY");
+  if (!key) throw new Error("Dataplug API key is not configured");
+  const res = await fetch(`${DATAPLUG_BASE}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
+  const text = await res.text();
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = text ? JSON.parse(text) : {};
+  } catch {
+    payload = { raw: text };
+  }
+  return { ...payload, _http: res.status, _ok: res.ok };
 }
 
 async function swiftJson(path: string, init: RequestInit = {}) {
@@ -335,6 +357,18 @@ async function resolveProviderNetworkFromCatalog(localNetwork: string, gb: numbe
 }
 
 async function buyDataWithNetworkFallback(phone: string, localNetwork: string, gb: number, reference: string) {
+  if (localNetwork === "mtn" || localNetwork === "telecel") {
+    const payload = await dataplugJson("/purchase", {
+      method: "POST",
+      body: JSON.stringify({
+        network: localNetwork,
+        size_gb: gb,
+        phone: phone,
+      }),
+    });
+    return { network: localNetwork, payload };
+  }
+
   const candidates = providerNetworks(localNetwork);
   let network = primaryProviderNetwork(localNetwork);
   let payload = await swiftJson("/buy-data", {
@@ -370,7 +404,8 @@ async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record
 
   const gb = Number(order.gb);
   const reference = String(order.order_code);
-  const { network, payload } = await buyDataWithNetworkFallback(phone, String(order.network), gb, reference);
+  const localNetwork = String(order.network);
+  const { network, payload } = await buyDataWithNetworkFallback(phone, localNetwork, gb, reference);
 
   if (!payload._ok || payload.success === false) {
     const low = isLowBalance(Number(payload._http), payload);
@@ -379,10 +414,12 @@ async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record
     return saveFailure(admin, order, message, low ? "low_balance" : "provider_error", low, network, isRetry);
   }
 
-  const providerOrder = (payload.order as Record<string, unknown>) || payload;
-  const providerStatus = String(providerOrder.status || payload.status || "processing");
+  const innerData = (payload.data as Record<string, unknown>) || {};
+  const providerOrder = (payload.order as Record<string, unknown>) || innerData;
+  const rawStatus = providerOrder.status ?? innerData.status ?? payload.success ?? "processing";
+  const providerStatus = String(rawStatus);
   const patch = {
-    provider_ref: providerOrder.reference || reference,
+    provider_ref: String(providerOrder.order_id || providerOrder.reference || innerData.order_id || reference),
     provider_status: providerStatus,
     provider_network: network,
     provider_error: null,
@@ -393,7 +430,7 @@ async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record
     retry_count: isRetry ? Number(order.retry_count || 0) + 1 : order.retry_count,
   };
 
-  if (patch.delivery_status === "processing" && patch.provider_ref) {
+  if (patch.delivery_status === "processing" && patch.provider_ref && localNetwork !== "mtn" && localNetwork !== "telecel") {
     const polled = await swiftJson(`/orders/${encodeURIComponent(String(patch.provider_ref))}`, { method: "GET" });
     const polledOrder = (polled.order as Record<string, unknown>) || polled;
     if (polledOrder.status) {
@@ -415,7 +452,11 @@ async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record
 
 async function pollAndStore(admin: ReturnType<typeof createClient>, order: Record<string, unknown>) {
   const ref = String(order.provider_ref || order.order_code || "");
+  const localNetwork = String(order.network || "");
   if (!ref) return order;
+  if (localNetwork === "mtn" || localNetwork === "telecel") {
+    return order;
+  }
   const polled = await swiftJson(`/orders/${encodeURIComponent(ref)}`, { method: "GET" });
   if (!polled._ok && Number(polled._http) === 404) return null;
   const providerOrder = (polled.order as Record<string, unknown>) || polled;
