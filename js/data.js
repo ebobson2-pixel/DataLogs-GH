@@ -27,7 +27,7 @@ const NETWORKS = {
     id: "mashup",
     name: "Mashup",
     blurb: "Combo data and voice mashup bundles at sharp agent rates.",
-    prefixes: ["024", "025", "053", "054", "055", "059", "026", "027", "056", "057"],
+    prefixes: ["020", "050", "024", "025", "053", "054", "055", "059", "026", "027", "056", "057"],
   },
   mtn_mashup: {
     id: "mtn_mashup",

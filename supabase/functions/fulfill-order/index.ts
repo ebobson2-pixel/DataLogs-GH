@@ -297,6 +297,7 @@ function normalizeDataplugNetwork(local: string) {
   if (n === "yello" || n === "mtn_ghana") return "mtn";
   if (n === "at" || n === "at_ishare" || n === "at_bigtime" || n === "airtel_tigo") return "airteltigo";
   if (n === "vodafone") return "telecel";
+  if (n === "telecel_mashup") return "mashup";
   return n;
 }
 
