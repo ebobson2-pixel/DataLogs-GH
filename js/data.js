@@ -5,16 +5,40 @@ const NETWORKS = {
     blurb: "Ghana’s most used network — fast, familiar, everywhere.",
     prefixes: ["024", "025", "053", "054", "055", "059"],
   },
+  mtn_express: {
+    id: "mtn_express",
+    name: "MTN Express",
+    blurb: "Express MTN data bundles with fast priority delivery.",
+    prefixes: ["024", "025", "053", "054", "055", "059"],
+  },
+  telecel: {
+    id: "telecel",
+    name: "Telecel",
+    blurb: "Reliable Telecel data for home, work and the road.",
+    prefixes: ["020", "050"],
+  },
   airteltigo: {
     id: "airteltigo",
     name: "AirtelTigo",
     blurb: "Sharp AT bundles for calls, socials and everyday browsing.",
     prefixes: ["026", "027", "056", "057"],
   },
-  telecel: {
-    id: "telecel",
-    name: "Telecel",
-    blurb: "Reliable Telecel data for home, work and the road.",
+  mashup: {
+    id: "mashup",
+    name: "Mashup",
+    blurb: "Combo data and voice mashup bundles at sharp agent rates.",
+    prefixes: ["024", "025", "053", "054", "055", "059", "026", "027", "056", "057"],
+  },
+  mtn_special: {
+    id: "mtn_special",
+    name: "MTN Special",
+    blurb: "Special MTN data and minutes bundles.",
+    prefixes: ["024", "025", "053", "054", "055", "059"],
+  },
+  telecel_special: {
+    id: "telecel_special",
+    name: "Telecel Special",
+    blurb: "Special Telecel data and minutes bundles.",
     prefixes: ["020", "050"],
   },
 };
@@ -34,6 +58,7 @@ function mapPackage(row) {
     id: row.id,
     network: row.network,
     gb: Number(row.gb),
+    size_gb_text: row.size_gb_text || row.package_name || null,
     price: Number(row.retail_price),
     retail: Number(row.retail_price),
     agentPrice,
@@ -146,15 +171,24 @@ function validateGhanaNumber(value, network) {
     return { ok: false, message: "Enter a valid Ghana number, like 024 123 4567." };
   }
   const prefix = local.slice(0, 3);
+  const targetNet = NETWORKS[network];
+  if (targetNet) {
+    if (!targetNet.prefixes.includes(prefix)) {
+      const detected = Object.values(NETWORKS).find((net) => net.prefixes.includes(prefix));
+      if (!detected) {
+        return { ok: false, message: "That prefix is not recognised for MTN, AirtelTigo or Telecel." };
+      }
+      return {
+        ok: false,
+        message: `That number is ${detected.name}, but this package is ${targetNet.name}. Change the number or choose a ${detected.name} package before payment.`,
+      };
+    }
+    return { ok: true, pretty: `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}` };
+  }
+
   const match = Object.values(NETWORKS).find((net) => net.prefixes.includes(prefix));
   if (!match) {
     return { ok: false, message: "That prefix is not recognised for MTN, AirtelTigo or Telecel." };
-  }
-  if (match.id !== network) {
-    return {
-      ok: false,
-      message: `That number is ${match.name}, but this package is ${NETWORKS[network].name}. Change the number or choose a ${match.name} package before payment.`,
-    };
   }
   return { ok: true, pretty: `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}` };
 }

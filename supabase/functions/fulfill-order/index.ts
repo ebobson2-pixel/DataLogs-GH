@@ -4,27 +4,68 @@ const DATAPLUG_BASE = "https://api.dataplug.store/functions/v1";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
+
+const TEXT_PACKAGE_NETWORKS = new Set([
+  "mtn_special",
+  "telecel_special",
+  "mashup",
+  "mtn_mashup",
+]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ ok: false, message: "POST only" }, 405);
+
+  const url = new URL(req.url);
+  const pathname = url.pathname.replace(/^\/functions\/v1/, "").replace(/\/+$/, "") || "/";
 
   try {
-    const body = await req.json().catch(() => ({}));
-    const action = String(body.action || "fulfill");
     const admin = createAdmin();
 
-    if (action === "balance") {
-      await requireAdmin(req, admin);
-      const bal = await swiftJson("/balance", { method: "GET" });
-      return json({ ok: true, balance: bal.balance ?? bal.data?.balance ?? 0, currency: bal.currency || "GHS" });
+    if (req.method === "GET" && (pathname.endsWith("/get-packages") || pathname === "/get-packages")) {
+      const net = url.searchParams.get("network");
+      const query = net ? `/get-packages?network=${encodeURIComponent(net)}` : "/get-packages";
+      return await proxyDataplugGet(query);
     }
 
-    // Public track refresh: poll provider and flip delivery_status to delivered when done.
+    if (req.method === "GET" && (pathname.endsWith("/get-balance") || pathname === "/get-balance")) {
+      return await proxyDataplugGet("/get-balance");
+    }
+
+    if (req.method === "GET" && (pathname.endsWith("/track-order") || pathname === "/track-order")) {
+      const ref = url.searchParams.get("reference") || url.searchParams.get("orderId") || "";
+      if (!ref) return json({ ok: false, message: "Missing reference" }, 400);
+      return await proxyDataplugGet(`/track-order?reference=${encodeURIComponent(ref)}`);
+    }
+
+    if (req.method !== "POST") {
+      return json({ ok: false, message: "Method not allowed" }, 405);
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action || "fulfill");
+
+    if (action === "get-packages" || action === "packages") {
+      const net = body.network ? String(body.network) : "";
+      const query = net ? `/get-packages?network=${encodeURIComponent(net)}` : "/get-packages";
+      return await proxyDataplugGet(query);
+    }
+
+    if (action === "balance" || action === "get-balance") {
+      await requireAdmin(req, admin);
+      return await proxyDataplugGet("/get-balance");
+    }
+
+    if (action === "track-order" || action === "track") {
+      const ref = body.reference || body.orderId || body.order_id || "";
+      if (!ref) return json({ ok: false, message: "Missing reference" }, 400);
+      return await proxyDataplugGet(`/track-order?reference=${encodeURIComponent(String(ref))}`);
+    }
+
     if (action === "sync_status" || action === "sync") {
-      return json(await syncOrderStatus(admin, body));
+      const synced = await syncOrderStatus(admin, body);
+      return json(synced, 200);
     }
 
     if (action === "record_retry") {
@@ -72,15 +113,23 @@ Deno.serve(async (req) => {
       return json({ ok: true, order, skipped: true, message: "Already delivered" });
     } else if (order.provider_ref && order.fail_reason !== "low_balance") {
       const polled = await pollAndStore(admin, order);
-      return json({ ok: true, order: polled });
+      return json({ ok: true, order: polled || order });
     }
 
     const result = await buyAndStore(admin, order, action === "retry");
-    return json(result, result.ok ? 200 : 200);
+    return json(result, 200);
   } catch (err) {
-    return json({ ok: false, message: err.message || "Fulfillment failed" }, 400);
+    const msg = err instanceof Error ? err.message : String(err || "Fulfillment failed");
+    return json({ ok: false, message: msg }, 400);
   }
 });
+
+async function proxyDataplugGet(path: string) {
+  const payload = await dataplugJson(path, { method: "GET" });
+  const status = Number(payload._http) || 200;
+  const { _http, _ok, ...clean } = payload;
+  return json({ ok: Boolean(_ok && clean.success !== false), ...clean }, status);
+}
 
 async function syncOrderStatus(admin: ReturnType<typeof createClient>, body: Record<string, unknown>) {
   const orderId = body.orderId || body.order_id;
@@ -112,7 +161,6 @@ async function syncOrderStatus(admin: ReturnType<typeof createClient>, body: Rec
     return { ok: true, order, skipped: true, message: "Already delivered" };
   }
 
-  // Poll provider first when we already submitted (covers admin retries and manual resends).
   const polled = await pollProviderOrder(admin, order);
   if (polled && String(polled.delivery_status) !== "failed") {
     return { ok: true, order: polled, synced: true };
@@ -201,7 +249,6 @@ async function authorizeFulfill(
 
   if (order.buyer_id && order.buyer_id === user.id) return;
 
-  // Guest checkouts: only the payment owner may trigger client-side fulfill
   if (!order.buyer_id) {
     const { data: pay } = await admin
       .from("payments")
@@ -245,23 +292,39 @@ async function requireAdmin(req: Request, admin: ReturnType<typeof createClient>
   return data.user;
 }
 
-function providerNetworks(local: string) {
-  if (local === "mtn") return ["yello"];
-  if (local === "telecel") return ["telecel"];
-  if (local === "airteltigo") return ["at_bigtime", "at_ishare"];
-  return [local];
+function normalizeDataplugNetwork(local: string) {
+  const n = String(local || "").toLowerCase().trim();
+  if (n === "yello" || n === "mtn_ghana") return "mtn";
+  if (n === "at" || n === "at_ishare" || n === "at_bigtime" || n === "airtel_tigo") return "airteltigo";
+  if (n === "vodafone") return "telecel";
+  return n;
 }
 
-/** Fixed SwiftData network ids — skip GET /packages on the hot path. */
-function primaryProviderNetwork(local: string) {
-  return providerNetworks(local)[0] || local;
-}
+function buildDataplugPurchaseBody(phone: string, order: Record<string, unknown>) {
+  const network = normalizeDataplugNetwork(String(order.network || ""));
+  const gb = Number(order.gb);
 
-function isUnknownPackageError(payload: Record<string, unknown>) {
-  const blob = `${payload._http || ""} ${JSON.stringify(payload || {})}`.toLowerCase();
-  return (
-    /unknown package|package not found|invalid (network|package)|no package|size_gb|not available/.test(blob)
-  );
+  if (TEXT_PACKAGE_NETWORKS.has(network)) {
+    const rawText = String(
+      order.size_gb_text ||
+        order.package_name ||
+        order.bundle_name ||
+        order.label ||
+        (Number.isFinite(gb) && gb > 0 ? (gb < 1 ? `${Math.round(gb * 1000)}MB` : `${gb}GB`) : "")
+    ).trim();
+
+    return {
+      network,
+      phone,
+      size_gb_text: rawText,
+    };
+  }
+
+  return {
+    network,
+    phone,
+    size_gb: gb,
+  };
 }
 
 function localPhone(raw: string) {
@@ -291,13 +354,18 @@ function mapDelivery(status: string | undefined) {
     s === "successful" ||
     s === "delivered" ||
     s === "sent" ||
-    s === "done" ||
-    s === "ok" ||
-    s === "true"
+    s === "done"
   ) {
     return "delivered";
   }
-  if (s === "failed" || s === "error" || s === "cancelled" || s === "canceled" || s === "rejected") {
+  if (
+    s === "failed" ||
+    s === "error" ||
+    s === "cancelled" ||
+    s === "canceled" ||
+    s === "rejected" ||
+    s === "refunded"
+  ) {
     return "failed";
   }
   return "processing";
@@ -305,7 +373,7 @@ function mapDelivery(status: string | undefined) {
 
 async function dataplugJson(path: string, init: RequestInit = {}) {
   const key = Deno.env.get("DATAPLUG_API_KEY");
-  if (!key) throw new Error("Dataplug API key is not configured");
+  if (!key) throw new Error("DATAPLUG_API_KEY is not configured in Supabase Edge Function Secrets");
   const res = await fetch(`${DATAPLUG_BASE}${path}`, {
     ...init,
     headers: {
@@ -324,102 +392,46 @@ async function dataplugJson(path: string, init: RequestInit = {}) {
   return { ...payload, _http: res.status, _ok: res.ok };
 }
 
-async function swiftJson(path: string, init: RequestInit = {}) {
-  const key = Deno.env.get("SWIFTDATA_API_KEY");
-  if (!key) throw new Error("Provider API key is not configured");
-  const res = await fetch(`${SWIFT_BASE}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
-  });
-  const text = await res.text();
-  let payload: Record<string, unknown> = {};
-  try {
-    payload = text ? JSON.parse(text) : {};
-  } catch {
-    payload = { raw: text };
-  }
-  return { ...payload, _http: res.status, _ok: res.ok };
-}
-
-async function resolveProviderNetworkFromCatalog(localNetwork: string, gb: number) {
-  const wanted = providerNetworks(localNetwork);
-  const catalog = await swiftJson("/packages", { method: "GET" });
-  const packages = (catalog.packages as Array<Record<string, unknown>>) || [];
-  for (const net of wanted) {
-    const hit = packages.find((p) => String(p.network) === net && Math.abs(Number(p.size_gb) - gb) < 0.001);
-    if (hit) return net;
-  }
-  return wanted[0];
-}
-
-async function buyDataWithNetworkFallback(phone: string, localNetwork: string, gb: number, reference: string) {
-  if (localNetwork === "mtn" || localNetwork === "telecel") {
-    const payload = await dataplugJson("/purchase", {
-      method: "POST",
-      body: JSON.stringify({
-        network: localNetwork,
-        size_gb: gb,
-        phone: phone,
-      }),
-    });
-    return { network: localNetwork, payload };
-  }
-
-  const candidates = providerNetworks(localNetwork);
-  let network = primaryProviderNetwork(localNetwork);
-  let payload = await swiftJson("/buy-data", {
-    method: "POST",
-    body: JSON.stringify({ phone, network, size_gb: gb, reference }),
-  });
-
-  // If primary map misses (e.g. AT ishare vs bigtime), try alternates then catalog once.
-  if ((!payload._ok || payload.success === false) && isUnknownPackageError(payload)) {
-    for (const alt of candidates.slice(1)) {
-      network = alt;
-      payload = await swiftJson("/buy-data", {
-        method: "POST",
-        body: JSON.stringify({ phone, network, size_gb: gb, reference }),
-      });
-      if (payload._ok && payload.success !== false) return { network, payload };
-    }
-    network = await resolveProviderNetworkFromCatalog(localNetwork, gb);
-    payload = await swiftJson("/buy-data", {
-      method: "POST",
-      body: JSON.stringify({ phone, network, size_gb: gb, reference }),
-    });
-  }
-
-  return { network, payload };
-}
-
 async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record<string, unknown>, isRetry: boolean) {
   const phone = localPhone(String(order.recipient_number || ""));
   if (!/^0\d{9}$/.test(phone)) {
     return saveFailure(admin, order, "Invalid recipient number", "provider_error", false);
   }
 
-  const gb = Number(order.gb);
-  const reference = String(order.order_code);
-  const localNetwork = String(order.network);
-  const { network, payload } = await buyDataWithNetworkFallback(phone, localNetwork, gb, reference);
+  const purchaseBody = buildDataplugPurchaseBody(phone, order);
+  const network = purchaseBody.network;
+  const payload = await dataplugJson("/purchase", {
+    method: "POST",
+    body: JSON.stringify(purchaseBody),
+  });
 
   if (!payload._ok || payload.success === false) {
-    const low = isLowBalance(Number(payload._http), payload);
+    const http = Number(payload._http);
+    const low = isLowBalance(http, payload);
+    const retryable = low || http === 429 || http >= 500;
+    const failReason = low
+      ? "low_balance"
+      : http === 429
+      ? "rate_limited"
+      : http === 404
+      ? "package_not_found"
+      : "provider_error";
     const message =
-      String(payload.message || payload.error || payload.raw || "Provider rejected the order");
-    return saveFailure(admin, order, message, low ? "low_balance" : "provider_error", low, network, isRetry);
+      http === 429
+        ? "DataPlug rate limit: wait 65 seconds before reordering the same number and bundle."
+        : String(payload.error || payload.message || payload.raw || "DataPlug rejected the order");
+    return saveFailure(admin, order, message, failReason, retryable, network, isRetry);
   }
 
   const innerData = (payload.data as Record<string, unknown>) || {};
-  const providerOrder = (payload.order as Record<string, unknown>) || innerData;
-  const rawStatus = providerOrder.status ?? innerData.status ?? payload.success ?? "processing";
+  const rawStatus = innerData.status ?? payload.status ?? "processing";
   const providerStatus = String(rawStatus);
+  const providerRef = String(
+    innerData.order_id || innerData.reference || payload.order_id || order.order_code || ""
+  );
+
   const patch = {
-    provider_ref: String(providerOrder.order_id || providerOrder.reference || innerData.order_id || reference),
+    provider_ref: providerRef,
     provider_status: providerStatus,
     provider_network: network,
     provider_error: null,
@@ -430,48 +442,44 @@ async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record
     retry_count: isRetry ? Number(order.retry_count || 0) + 1 : order.retry_count,
   };
 
-  if (patch.delivery_status === "processing" && patch.provider_ref && localNetwork !== "mtn" && localNetwork !== "telecel") {
-    const polled = await swiftJson(`/orders/${encodeURIComponent(String(patch.provider_ref))}`, { method: "GET" });
-    const polledOrder = (polled.order as Record<string, unknown>) || polled;
-    if (polledOrder.status) {
-      patch.provider_status = String(polledOrder.status);
-      patch.delivery_status = mapDelivery(String(polledOrder.status));
-    }
-  }
-
   const { data, error } = await admin.from("orders").update(patch).eq("id", order.id).select().single();
   if (error) throw error;
   return {
     ok: true,
     retryable: false,
     fail_reason: null,
-    message: patch.delivery_status === "delivered" ? "Delivered" : "Sent to provider",
+    message: patch.delivery_status === "delivered" ? "Delivered" : "Sent to DataPlug",
     order: data,
   };
 }
 
 async function pollAndStore(admin: ReturnType<typeof createClient>, order: Record<string, unknown>) {
-  const ref = String(order.provider_ref || order.order_code || "");
-  const localNetwork = String(order.network || "");
+  const ref = String(order.provider_ref || "");
   if (!ref) return order;
-  if (localNetwork === "mtn" || localNetwork === "telecel") {
-    return order;
-  }
-  const polled = await swiftJson(`/orders/${encodeURIComponent(ref)}`, { method: "GET" });
+
+  const polled = await dataplugJson(`/track-order?reference=${encodeURIComponent(ref)}`, { method: "GET" });
   if (!polled._ok && Number(polled._http) === 404) return null;
-  const providerOrder = (polled.order as Record<string, unknown>) || polled;
-  if (!providerOrder.status && !polled._ok) return null;
+
+  const innerData = (polled.data as Record<string, unknown>) || polled;
+  if (!innerData.status && !polled._ok) return null;
+
   const wasFailed = String(order.delivery_status) === "failed";
-  const status = String(providerOrder.status || order.provider_status || "processing");
+  const status = String(innerData.status || order.provider_status || "processing");
   const delivery = mapDelivery(status);
+  const failMessage =
+    status.toLowerCase() === "refunded"
+      ? "Order refunded to DataPlug API wallet"
+      : String(innerData.message || innerData.error || order.provider_error || "Delivery failed");
+
   const patch: Record<string, unknown> = {
-    provider_ref: providerOrder.reference || order.provider_ref || ref,
+    provider_ref: String(innerData.order_id || order.provider_ref || ref),
     provider_status: status,
     delivery_status: delivery,
-    provider_error: delivery === "failed" ? String(providerOrder.message || order.provider_error || "") : null,
+    provider_error: delivery === "failed" ? failMessage : null,
     fail_reason: delivery === "failed" ? order.fail_reason || "provider_error" : null,
-    retryable: delivery === "failed" ? order.retryable : false,
+    retryable: delivery === "failed" ? Boolean(order.retryable) : false,
   };
+
   if (wasFailed && delivery !== "failed") {
     patch.last_retry_at = new Date().toISOString();
     patch.retry_count = Number(order.retry_count || 0) + 1;
@@ -479,6 +487,7 @@ async function pollAndStore(admin: ReturnType<typeof createClient>, order: Recor
     patch.provider_error = null;
     patch.retryable = false;
   }
+
   const { data, error } = await admin
     .from("orders")
     .update(patch)
@@ -490,7 +499,7 @@ async function pollAndStore(admin: ReturnType<typeof createClient>, order: Recor
 }
 
 async function pollProviderOrder(admin: ReturnType<typeof createClient>, order: Record<string, unknown>) {
-  const ref = String(order.provider_ref || order.order_code || "");
+  const ref = String(order.provider_ref || "");
   if (!ref) return null;
   try {
     return await pollAndStore(admin, order);
@@ -506,7 +515,7 @@ async function saveFailure(
   failReason: string,
   retryable: boolean,
   network?: string,
-  isRetry = false
+  isRetry = false,
 ) {
   const { data, error } = await admin
     .from("orders")
