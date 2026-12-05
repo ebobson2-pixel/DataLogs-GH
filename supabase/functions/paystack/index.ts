@@ -166,6 +166,7 @@ async function startCharge(req: Request, admin: ReturnType<typeof createAdmin>, 
       paystack_fee: paystackFee,
       paystack_fee_rate: 0.03,
       package_network: pkgRow.network,
+      size_gb_text: String(body.sizeGbText || body.size_gb_text || "").trim() || null,
     };
   }
 

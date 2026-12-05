@@ -276,10 +276,11 @@ const DataLogsAPI = (() => {
     throw new Error("Direct orders are disabled. Pay with MoMo/card or wallet checkout.");
   }
 
-  async function placeOrderWithWallet({ packageId, recipientNumber }) {
+  async function placeOrderWithWallet({ packageId, recipientNumber, sizeGbText }) {
     const { data, error } = await client.rpc("place_order_with_wallet", {
       p_package_id: packageId,
       p_recipient_number: recipientNumber,
+      p_size_gb_text: sizeGbText || null,
     });
     if (error) throw error;
     // Start provider send immediately; checkout may also await fulfill (idempotent).

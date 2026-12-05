@@ -241,6 +241,10 @@
     return Number(state.pkg?.price) || 0;
   }
 
+  function packageBundleLabel() {
+    return String(state.pkg?.size_gb_text || state.pkg?.package_name || "").trim();
+  }
+
   function payTotals(includeFee) {
     const base = packageBasePrice();
     if (!includeFee) {
@@ -530,12 +534,18 @@
 
     modal.innerHTML = waitVisual("Confirming payment…", "Stay on this page. We wait for Paystack to confirm before sending data.");
     try {
+      const sizeGbText = packageBundleLabel();
+      if (["mashup", "mtn_mashup", "mtn_special", "telecel_special"].includes(state.pkg.network) && !sizeGbText) {
+        throw new Error("This package is missing its DataPlug catalog bundle label. Please contact support.");
+      }
+
       if (state.method === "wallet") {
         const session = await DataLogsAPI.getSession();
         if (!session) throw new Error("Sign in as an agent to pay with wallet.");
         const order = await DataLogsAPI.placeOrderWithWallet({
           packageId: state.pkg.id,
           recipientNumber: state.number,
+          sizeGbText,
         });
         state.order = order;
         await afterPaid();
@@ -548,6 +558,7 @@
         email: state.email,
         packageId: state.pkg.id,
         recipientNumber: state.number,
+        sizeGbText,
         pricingTier: state.tier,
         agentStoreId: state.storeId,
         momo: { phone: state.momoPhone || state.number, provider: state.momoProvider },

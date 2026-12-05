@@ -419,7 +419,8 @@ $$;
 
 create or replace function public.place_order_with_wallet(
   p_package_id uuid,
-  p_recipient_number text
+  p_recipient_number text,
+  p_size_gb_text text
 )
 returns public.orders
 language plpgsql
@@ -485,7 +486,7 @@ begin
   insert into public.orders (
     order_code, buyer_id, package_id, network, gb,
     recipient_number, amount_paid, retail_price, pricing_tier,
-    payment_method, payment_status, delivery_status, payment_reference,
+    payment_method, payment_status, delivery_status, payment_reference, size_gb_text,
     platform_margin
   ) values (
     code,
@@ -501,6 +502,7 @@ begin
     'paid',
     'processing',
     ref,
+    nullif(btrim(p_size_gb_text), ''),
     margin
   )
   returning * into new_order;
@@ -517,6 +519,9 @@ begin
   return new_order;
 end;
 $$;
+
+revoke execute on function public.place_order_with_wallet(uuid, text, text) from public, anon;
+grant execute on function public.place_order_with_wallet(uuid, text, text) to authenticated;
 
 create or replace function public.complete_refund(
   p_refund_id uuid,

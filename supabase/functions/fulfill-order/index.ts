@@ -128,7 +128,16 @@ async function proxyDataplugGet(path: string) {
   const payload = await dataplugJson(path, { method: "GET" });
   const status = Number(payload._http) || 200;
   const { _http, _ok, ...clean } = payload;
-  return json({ ok: Boolean(_ok && clean.success !== false), ...clean }, status);
+  const data = clean.data && typeof clean.data === "object"
+    ? clean.data as Record<string, unknown>
+    : null;
+  const balance = path === "/get-balance" ? data?.balance : undefined;
+  const response = {
+    ok: Boolean(_ok && clean.success !== false),
+    ...clean,
+    ...(balance !== undefined ? { balance } : {}),
+  };
+  return json(response, status);
 }
 
 async function syncOrderStatus(admin: ReturnType<typeof createClient>, body: Record<string, unknown>) {
@@ -306,13 +315,7 @@ function buildDataplugPurchaseBody(phone: string, order: Record<string, unknown>
   const gb = Number(order.gb);
 
   if (TEXT_PACKAGE_NETWORKS.has(network)) {
-    const rawText = String(
-      order.size_gb_text ||
-        order.package_name ||
-        order.bundle_name ||
-        order.label ||
-        (Number.isFinite(gb) && gb > 0 ? (gb < 1 ? `${Math.round(gb * 1000)}MB` : `${gb}GB`) : "")
-    ).trim();
+    const rawText = String(order.size_gb_text || "").trim();
 
     return {
       network,
@@ -399,8 +402,20 @@ async function buyAndStore(admin: ReturnType<typeof createClient>, order: Record
     return saveFailure(admin, order, "Invalid recipient number", "provider_error", false);
   }
 
+  const network = normalizeDataplugNetwork(String(order.network || ""));
+  if (TEXT_PACKAGE_NETWORKS.has(network) && !String(order.size_gb_text || "").trim()) {
+    return saveFailure(
+      admin,
+      order,
+      "Missing saved DataPlug catalog bundle label",
+      "provider_error",
+      false,
+      network,
+      isRetry,
+    );
+  }
+
   const purchaseBody = buildDataplugPurchaseBody(phone, order);
-  const network = purchaseBody.network;
   const payload = await dataplugJson("/purchase", {
     method: "POST",
     body: JSON.stringify(purchaseBody),
