@@ -11,6 +11,17 @@ const PREFIXES: Record<string, string[]> = {
   airteltigo: ["026", "027", "056", "057"],
   telecel: ["020", "050"],
 };
+const CARRIER_BY_NETWORK: Record<string, keyof typeof PREFIXES> = {
+  mtn: "mtn",
+  airteltigo: "airteltigo",
+  telecel: "telecel",
+  mtn_express: "mtn",
+  mashup: "mtn",
+  mtn_special: "mtn",
+  telecel_special: "telecel",
+  atbigtime: "airteltigo",
+};
+const TEXT_PACKAGE_NETWORKS = new Set(["mashup", "mtn_special", "telecel_special"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -257,10 +268,14 @@ async function listPackages(admin: ReturnType<typeof createClient>, agentId: str
   if (!(await packagesAvailable(admin))) return [];
   let query = admin
     .from("packages")
-    .select("id, network, gb, agent_price, retail_price, validity")
+    .select("id, network, gb, size_gb_text, agent_price, retail_price, validity")
     .eq("active", true)
     .order("sort_order", { ascending: true });
-  if (network && PREFIXES[network]) query = query.eq("network", network);
+  const networkKey = String(network || "").toLowerCase().trim();
+  if (networkKey) {
+    if (!CARRIER_BY_NETWORK[networkKey]) throw new Error("Unsupported network filter");
+    query = query.eq("network", networkKey);
+  }
   const { data, error } = await query;
   if (error) throw error;
   const { data: custom } = await admin.from("user_custom_prices").select("package_id, agent_price").eq("user_id", agentId);
@@ -269,6 +284,7 @@ async function listPackages(admin: ReturnType<typeof createClient>, agentId: str
     id: pkg.id,
     network: pkg.network,
     gb: Number(pkg.gb),
+    size_gb_text: pkg.size_gb_text || null,
     price: customMap.has(pkg.id) ? customMap.get(pkg.id) : Number(pkg.agent_price),
     currency: "GHS",
     validity: pkg.validity || "Non expiry",
@@ -276,6 +292,9 @@ async function listPackages(admin: ReturnType<typeof createClient>, agentId: str
 }
 
 function ghanaNumber(raw: string, network: string) {
+  const networkKey = String(network || "").toLowerCase().trim();
+  const carrier = CARRIER_BY_NETWORK[networkKey];
+  if (!carrier) throw new Error("Unsupported package network");
   let digits = String(raw || "").replace(/\D/g, "");
   if (digits.startsWith("233") && digits.length === 12) digits = `0${digits.slice(3)}`;
   if (digits.length === 9) digits = `0${digits}`;
@@ -283,8 +302,8 @@ function ghanaNumber(raw: string, network: string) {
   const prefix = digits.slice(0, 3);
   const match = Object.entries(PREFIXES).find(([, list]) => list.includes(prefix));
   if (!match) throw new Error("That prefix is not MTN, AirtelTigo or Telecel");
-  if (match[0] !== network) {
-    throw new Error(`That number looks like ${match[0]}. Use a ${network} package.`);
+  if (match[0] !== carrier) {
+    throw new Error(`That number looks like ${match[0]}. Use a ${networkKey} package.`);
   }
   return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
 }
@@ -298,7 +317,7 @@ async function placeOrder(admin: ReturnType<typeof createClient>, agent: { id: s
   if (!packageId) {
     const network = String(body.network || "").toLowerCase().trim();
     const gb = Number(body.gb);
-    if (!PREFIXES[network] || !gb) throw new Error("Send package_id, or network and gb");
+    if (!CARRIER_BY_NETWORK[network] || !gb) throw new Error("Send package_id, or network and gb");
     const { data: pkg } = await admin
       .from("packages")
       .select("id")
@@ -312,12 +331,15 @@ async function placeOrder(admin: ReturnType<typeof createClient>, agent: { id: s
 
   const { data: pkg, error: pkgErr } = await admin
     .from("packages")
-    .select("id, network")
+    .select("id, network, size_gb_text")
     .eq("id", packageId)
     .eq("active", true)
     .maybeSingle();
   if (pkgErr) throw pkgErr;
   if (!pkg) throw new Error("Package not found");
+  if (TEXT_PACKAGE_NETWORKS.has(String(pkg.network)) && !String(pkg.size_gb_text || "").trim()) {
+    throw new Error("This package is missing its DataPlug catalog bundle label");
+  }
 
   const pretty = ghanaNumber(recipient, String(pkg.network));
   const { data, error } = await admin.rpc("api_place_agent_order", {

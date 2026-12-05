@@ -154,7 +154,7 @@ begin
   code := 'DL-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
 
   insert into public.orders (
-    order_code, buyer_id, agent_store_id, package_id, network, gb,
+    order_code, buyer_id, agent_store_id, package_id, network, gb, size_gb_text,
     recipient_number, amount_paid, retail_price, pricing_tier,
     payment_method, payment_status, delivery_status
   ) values (
@@ -164,6 +164,7 @@ begin
     pkg.id,
     pkg.network,
     pkg.gb,
+    pkg.size_gb_text,
     p_recipient_number,
     amount,
     pkg.retail_price,

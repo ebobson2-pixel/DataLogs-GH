@@ -166,6 +166,7 @@
         id: data.id || undefined,
         network: data.network,
         gb: data.gb,
+        size_gb_text: data.size_gb_text,
         retail_price: data.retail_price,
         agent_price: data.agent_price,
         validity: "Non expiry",
@@ -459,6 +460,7 @@
       id: row.id,
       network: row.network,
       gb: Number(row.gb),
+      size_gb_text: row.size_gb_text || row.package_name || null,
       price: Number(row.retail_price),
       retail: Number(row.retail_price),
       agentPrice,
@@ -1086,6 +1088,7 @@
           id: pkg.id,
           network: pkg.network,
           gb: pkg.gb,
+          size_gb_text: pkg.size_gb_text || null,
           retail_price: retail,
           agent_price: agent,
           validity: pkg.validity || "Non expiry",
@@ -1113,6 +1116,7 @@
       form.id.value = p.id;
       form.network.value = p.network;
       form.gb.value = p.gb;
+      form.size_gb_text.value = p.size_gb_text || "";
       form.retail_price.value = p.retail;
       form.agent_price.value = p.defaultAgentPrice ?? p.agentPrice;
       const activeInput = document.getElementById("package-active");
@@ -1140,6 +1144,7 @@
         id: pkg.id,
         network: pkg.network,
         gb: pkg.gb,
+        size_gb_text: pkg.size_gb_text || null,
         retail_price: pkg.retail ?? pkg.price,
         agent_price: pkg.defaultAgentPrice ?? pkg.agentPrice,
         validity: pkg.validity || "Non expiry",

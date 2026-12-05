@@ -13,8 +13,10 @@ create table if not exists public.profiles (
 
 create table if not exists public.packages (
   id uuid primary key default gen_random_uuid(),
-  network text not null check (network in ('mtn', 'airteltigo', 'telecel')),
+  network text not null constraint packages_network_check
+    check (network in ('mtn', 'airteltigo', 'telecel', 'mtn_express', 'mashup', 'mtn_special', 'telecel_special', 'atbigtime')),
   gb numeric(10,2) not null check (gb > 0),
+  size_gb_text text,
   retail_price numeric(10,2) not null check (retail_price >= 0),
   agent_price numeric(10,2) not null check (agent_price >= 0),
   validity text not null default '30 days',

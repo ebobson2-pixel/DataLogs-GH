@@ -7,11 +7,21 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
 
-const TEXT_PACKAGE_NETWORKS = new Set([
+const DATAPLUG_NETWORKS = new Set([
+  "mtn",
+  "airteltigo",
+  "telecel",
+  "mtn_express",
+  "mashup",
   "mtn_special",
   "telecel_special",
+  "atbigtime",
+]);
+
+const TEXT_PACKAGE_NETWORKS = new Set([
   "mashup",
-  "mtn_mashup",
+  "mtn_special",
+  "telecel_special",
 ]);
 
 Deno.serve(async (req) => {
@@ -303,6 +313,7 @@ async function requireAdmin(req: Request, admin: ReturnType<typeof createClient>
 
 function normalizeDataplugNetwork(local: string) {
   const n = String(local || "").toLowerCase().trim();
+  if (DATAPLUG_NETWORKS.has(n)) return n;
   if (n === "yello" || n === "mtn_ghana") return "mtn";
   if (n === "at" || n === "at_ishare" || n === "at_bigtime" || n === "airtel_tigo") return "airteltigo";
   if (n === "vodafone") return "telecel";

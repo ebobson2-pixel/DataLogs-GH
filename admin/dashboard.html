@@ -117,19 +117,23 @@
                 <label>Network
                   <select name="network" required>
                     <option value="mtn">MTN</option>
-                    <option value="mtn_express">MTN Express</option>
-                    <option value="telecel">Telecel</option>
                     <option value="airteltigo">AirtelTigo</option>
+                    <option value="telecel">Telecel</option>
+                    <option value="mtn_express">MTN Express</option>
                     <option value="mashup">Mashup</option>
-                    <option value="mtn_mashup">MTN Mashup</option>
                     <option value="mtn_special">MTN Special</option>
                     <option value="telecel_special">Telecel Special</option>
+                    <option value="atbigtime">AT BigTime</option>
                   </select>
                 </label>
                 <label>Size (GB)<input type="number" name="gb" min="0.1" step="0.1" required placeholder="e.g. 5"></label>
                 <label>Public price (GH&#8373;)<input type="number" name="retail_price" min="0" step="0.01" required></label>
                 <label>Agent price (GH&#8373;)<input type="number" name="agent_price" min="0" step="0.01" required></label>
               </div>
+              <label>DataPlug bundle label
+                <input type="text" name="size_gb_text" placeholder="e.g. 198 mins + 512MB">
+              </label>
+              <p class="hint">Enter the exact DataPlug <code>size_gb_text</code> for text-based bundles; leave blank when the catalog uses only a numeric size.</p>
               <label class="checkbox-inline" style="margin-top:10px">
                 <input type="checkbox" name="active" id="package-active" checked>
                 Available to customers
@@ -148,13 +152,13 @@
               <div class="filters" id="package-filters">
                 <button class="filter-btn" type="button" data-pkgfilter="all">All</button>
                 <button class="filter-btn active" type="button" data-pkgfilter="mtn">MTN</button>
-                <button class="filter-btn" type="button" data-pkgfilter="mtn_express">MTN Express</button>
                 <button class="filter-btn" type="button" data-pkgfilter="airteltigo">AirtelTigo</button>
                 <button class="filter-btn" type="button" data-pkgfilter="telecel">Telecel</button>
+                <button class="filter-btn" type="button" data-pkgfilter="mtn_express">MTN Express</button>
                 <button class="filter-btn" type="button" data-pkgfilter="mashup">Mashup</button>
-                <button class="filter-btn" type="button" data-pkgfilter="mtn_mashup">MTN Mashup</button>
                 <button class="filter-btn" type="button" data-pkgfilter="mtn_special">MTN Special</button>
                 <button class="filter-btn" type="button" data-pkgfilter="telecel_special">Telecel Special</button>
+                <button class="filter-btn" type="button" data-pkgfilter="atbigtime">AT BigTime</button>
               </div>
               <div class="markup-inline">
                 <span>Markup:</span>

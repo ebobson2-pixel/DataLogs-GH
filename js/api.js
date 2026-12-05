@@ -167,6 +167,7 @@ const DataLogsAPI = (() => {
     const row = {
       network: payload.network,
       gb: Number(payload.gb),
+      size_gb_text: String(payload.size_gb_text || "").trim() || null,
       retail_price: Number(payload.retail_price),
       agent_price: Number(payload.agent_price),
       validity: payload.validity || "Non expiry",

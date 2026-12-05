@@ -23,16 +23,16 @@ const NETWORKS = {
     blurb: "Sharp AT bundles for calls, socials and everyday browsing.",
     prefixes: ["026", "027", "056", "057"],
   },
+  atbigtime: {
+    id: "atbigtime",
+    name: "AT BigTime",
+    blurb: "AirtelTigo BigTime data bundles.",
+    prefixes: ["026", "027", "056", "057"],
+  },
   mashup: {
     id: "mashup",
     name: "Mashup",
     blurb: "Combo data and voice mashup bundles at sharp agent rates.",
-    prefixes: ["020", "050", "024", "025", "053", "054", "055", "059", "026", "027", "056", "057"],
-  },
-  mtn_mashup: {
-    id: "mtn_mashup",
-    name: "MTN Mashup",
-    blurb: "MTN combo data and voice mashup bundles.",
     prefixes: ["024", "025", "053", "054", "055", "059"],
   },
   mtn_special: {
@@ -64,7 +64,7 @@ function mapPackage(row) {
     id: row.id,
     network: row.network,
     gb: Number(row.gb),
-    size_gb_text: row.size_gb_text || row.package_name || null,
+    size_gb_text: String(row.size_gb_text || row.package_name || "").trim() || null,
     price: Number(row.retail_price),
     retail: Number(row.retail_price),
     agentPrice,

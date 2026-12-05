@@ -535,7 +535,7 @@
     modal.innerHTML = waitVisual("Confirming payment…", "Stay on this page. We wait for Paystack to confirm before sending data.");
     try {
       const sizeGbText = packageBundleLabel();
-      if (["mashup", "mtn_mashup", "mtn_special", "telecel_special"].includes(state.pkg.network) && !sizeGbText) {
+      if (["mashup", "mtn_special", "telecel_special"].includes(state.pkg.network) && !sizeGbText) {
         throw new Error("This package is missing its DataPlug catalog bundle label. Please contact support.");
       }
 
