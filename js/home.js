@@ -1,6 +1,111 @@
 (function homeMotion() {
   if (!document.body.classList.contains("home-page")) return;
 
+  const defaultAnnouncements = [
+    {
+      id: "network-match",
+      title: "Choose the matching network",
+      body: "Check the recipient's SIM before you confirm a bundle.",
+    },
+    {
+      id: "delivery-tracking",
+      title: "Follow every delivery",
+      body: "Track an order with its code or the recipient number.",
+    },
+    {
+      id: "current-packages",
+      title: "See current bundle offers",
+      body: "Open Buy data to compare live package sizes and prices.",
+    },
+  ];
+  const announcementBanner = document.getElementById("home-announcement");
+  const announcementCopy = announcementBanner?.querySelector(".home-announcement-copy");
+  const announcementTitle = document.getElementById("home-announcement-title");
+  const announcementBody = document.getElementById("home-announcement-body");
+  const announcementCount = document.getElementById("home-announcement-count");
+  const nextAnnouncementButton = document.getElementById("home-announcement-next");
+  let announcements = defaultAnnouncements;
+  let announcementIndex = 0;
+  let announcementSwapTimer = 0;
+
+  function paintAnnouncement(animate = false) {
+    if (!announcementBanner || !announcementCopy || !announcementTitle || !announcementBody) return;
+    const announcement = announcements[announcementIndex];
+    if (!announcement) return;
+
+    const update = () => {
+      announcementTitle.textContent = announcement.title;
+      announcementBody.textContent = announcement.body;
+      if (announcementCount) {
+        announcementCount.textContent = `${announcementIndex + 1} / ${announcements.length}`;
+      }
+      if (nextAnnouncementButton) {
+        nextAnnouncementButton.hidden = announcements.length < 2;
+      }
+      announcementCopy.classList.remove("is-changing");
+    };
+
+    window.clearTimeout(announcementSwapTimer);
+    if (!animate) {
+      update();
+      return;
+    }
+
+    announcementCopy.classList.add("is-changing");
+    announcementSwapTimer = window.setTimeout(update, 150);
+  }
+
+  function setAnnouncements(rows) {
+    const normalized = Array.isArray(rows)
+      ? rows
+          .map((row, index) => ({
+            id: String(row.id || `live-${index}`),
+            title: typeof row.title === "string" ? row.title.trim() : "",
+            body: typeof row.body === "string" ? row.body.trim() : "",
+          }))
+          .filter((row) => row.title && row.body)
+      : [];
+    const currentId = announcements[announcementIndex]?.id;
+    announcements = normalized.length ? normalized : defaultAnnouncements;
+    const retainedIndex = announcements.findIndex((item) => item.id === currentId);
+    announcementIndex = retainedIndex >= 0 ? retainedIndex : 0;
+    paintAnnouncement(true);
+  }
+
+  async function refreshAnnouncements() {
+    try {
+      const api = typeof DataLogsAPI === "undefined" ? null : DataLogsAPI;
+      if (!api?.client) throw new Error("DataLogsAPI client is unavailable.");
+      const { data, error } = await api.client.rpc("list_public_announcements", { p_limit: 6 });
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error("Unexpected homepage announcement response.");
+      setAnnouncements(data);
+    } catch (error) {
+      console.error("Could not load homepage announcements.", error);
+      setAnnouncements(defaultAnnouncements);
+    }
+  }
+
+  if (announcementBanner) {
+    paintAnnouncement();
+    nextAnnouncementButton?.addEventListener("click", () => {
+      if (announcements.length < 2) return;
+      announcementIndex = (announcementIndex + 1) % announcements.length;
+      paintAnnouncement(true);
+    });
+    refreshAnnouncements();
+    window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshAnnouncements();
+    }, 60000);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.setInterval(() => {
+        if (announcements.length < 2 || document.visibilityState !== "visible") return;
+        announcementIndex = (announcementIndex + 1) % announcements.length;
+        paintAnnouncement(true);
+      }, 7000);
+    }
+  }
+
   const nodes = document.querySelectorAll(
     ".home-tools .reveal, .home-networks .reveal, .home-about .reveal, .home-buy-data .reveal, .home-features .reveal, .home-how .reveal, .home-guide .reveal, .home-expect .reveal, .home-why .reveal, .home-faq .reveal, .home-cta-section .reveal, .home-buy-again .reveal"
   );

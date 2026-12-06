@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css?v=28">
-  <link rel="stylesheet" href="css/home.css?v=20">
+  <link rel="stylesheet" href="css/home.css?v=21">
   <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 </head>
 <body data-page="home" class="home-page">
@@ -34,8 +34,30 @@
 
       <div class="wrap home-hero-inner">
         <p class="home-brand reveal">DataLogs <span>GH</span></p>
+        <div class="home-announcement" id="home-announcement" role="region" aria-label="Service announcements" aria-live="polite" aria-atomic="true">
+          <span class="home-announcement-dot" aria-hidden="true"></span>
+          <div class="home-announcement-copy">
+            <div class="home-announcement-meta">
+              <span class="home-announcement-label">Live updates</span>
+              <span class="home-announcement-count" id="home-announcement-count">1 / 3</span>
+            </div>
+            <div class="home-announcement-message">
+              <strong id="home-announcement-title">Fast bundle delivery</strong>
+              <span id="home-announcement-body">Orders begin processing after payment is confirmed.</span>
+            </div>
+          </div>
+          <button class="home-announcement-next" id="home-announcement-next" type="button" aria-label="Show next update" title="Show next update">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
         <h1 class="reveal delay-1">Data for Ghana.<br><em>In one tap.</em></h1>
-        <p class="home-lede reveal delay-2">MTN &middot; AirtelTigo &middot; Telecel</p>
+        <div class="home-network-tags reveal delay-2" role="list" aria-label="Supported networks and services">
+          <span class="home-network-tag home-network-tag--mtn" role="listitem">MTN</span>
+          <span class="home-network-tag home-network-tag--airteltigo" role="listitem">AirtelTigo</span>
+          <span class="home-network-tag home-network-tag--telecel" role="listitem">Telecel</span>
+          <span class="home-network-tag home-network-tag--special" role="listitem">Special bundles</span>
+          <span class="home-network-tag home-network-tag--delivery" role="listitem">Fast delivery</span>
+        </div>
         <p class="home-sub reveal delay-2">Buy affordable Ghana data bundles online — pay with MoMo or card, get delivery in minutes, and track every order from one place.</p>
         <div class="hero-actions reveal delay-3">
           <a class="btn btn-primary" href="packages.html">Buy data</a>
@@ -405,6 +427,6 @@
   <script src="js/app.js?v=8"></script>
   <script src="js/paystack.js?v=1"></script>
   <script src="js/checkout.js?v=11"></script>
-  <script src="js/home.js?v=7"></script>
+  <script src="js/home.js?v=8"></script>
 </body>
 </html>
