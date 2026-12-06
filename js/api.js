@@ -109,11 +109,7 @@ const DataLogsAPI = (() => {
   }
 
   async function fetchPackages({ includeInactive = false, applyCustomPrices } = {}) {
-    let query = client
-      .from("packages")
-      .select("*")
-      .in("network", Object.keys(NETWORKS))
-      .order("sort_order", { ascending: true });
+    let query = client.from("packages").select("*").order("sort_order", { ascending: true });
     if (!includeInactive) query = query.eq("active", true);
     const { data, error } = await query;
     if (error) throw error;
@@ -717,12 +713,7 @@ const DataLogsAPI = (() => {
   async function getSiteSettings() {
     const { data, error } = await client.from("site_settings").select("*").eq("id", 1).maybeSingle();
     if (error) throw error;
-    return data || {
-      whatsapp_channel_url: "",
-      support_contact: "",
-      support_label: "Support",
-      glass_style: "clear",
-    };
+    return data || { whatsapp_channel_url: "", support_contact: "", support_label: "Support" };
   }
 
   async function updateSiteSettings({
@@ -733,7 +724,6 @@ const DataLogsAPI = (() => {
     agentActivationFeeEnabled,
     agentActivationFee,
     packagesAvailable,
-    glassStyle,
   }) {
     const { data, error } = await client.rpc("update_site_settings", {
       p_whatsapp_channel_url: whatsappChannelUrl || "",
@@ -746,7 +736,6 @@ const DataLogsAPI = (() => {
       p_agent_activation_fee:
         agentActivationFee == null || agentActivationFee === "" ? null : Number(agentActivationFee),
       p_packages_available: packagesAvailable == null ? null : !!packagesAvailable,
-      p_glass_style: glassStyle == null ? null : glassStyle,
     });
     if (error) throw error;
     return data;

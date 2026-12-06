@@ -1,7 +1,6 @@
 (function (global) {
   const THEME_KEY = "datalogs_theme";
   const ACCENT_KEY = "datalogs_accent";
-  const GLASS_STYLE_KEY = "datalogs_glass_style";
   const ACCENTS = [
     { id: "green", label: "Green", hex: "#16a34a" },
     { id: "sea", label: "Sea", hex: "#2ec8e6" },
@@ -32,46 +31,6 @@
     } catch {
       return "sea";
     }
-  }
-
-  function currentGlassStyle() {
-    try {
-      return localStorage.getItem(GLASS_STYLE_KEY) === "frosted" ? "frosted" : "clear";
-    } catch {
-      return "clear";
-    }
-  }
-
-  let glassStyleVersion = 0;
-
-  function applyGlassStyle(style) {
-    const glassStyle = style === "frosted" ? "frosted" : "clear";
-    document.documentElement.setAttribute("data-glass-style", glassStyle);
-    try {
-      localStorage.setItem(GLASS_STYLE_KEY, glassStyle);
-    } catch {
-      /* ignore */
-    }
-    glassStyleVersion += 1;
-    return glassStyle;
-  }
-
-  global.addEventListener("storage", (event) => {
-    if (event.key === GLASS_STYLE_KEY) applyGlassStyle(event.newValue);
-  });
-
-  async function syncGlassStyle() {
-    if (typeof DataLogsAPI === "undefined" || !DataLogsAPI.getSiteSettings) return currentGlassStyle();
-    const versionAtRequest = glassStyleVersion;
-    try {
-      const settings = await DataLogsAPI.getSiteSettings();
-      if (versionAtRequest === glassStyleVersion && ["clear", "frosted"].includes(settings?.glass_style)) {
-        return applyGlassStyle(settings.glass_style);
-      }
-    } catch (error) {
-      console.warn("[DataLogsTheme] Could not load the global glass style; using the cached style.", error);
-    }
-    return currentGlassStyle();
   }
 
   function applyTheme(theme) {
@@ -193,12 +152,10 @@
 
   applyTheme(currentTheme());
   applyAccent(currentAccent());
-  applyGlassStyle(currentGlassStyle());
 
   function start() {
     bindDocument();
     mount();
-    syncGlassStyle();
   }
 
   if (document.readyState === "loading") {
@@ -219,11 +176,8 @@
     ACCENTS,
     currentTheme,
     currentAccent,
-    currentGlassStyle,
     applyTheme,
     applyAccent,
-    applyGlassStyle,
-    syncGlassStyle,
     accentById,
     accentHex,
     toolsHTML,
