@@ -326,4 +326,5 @@
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
 }

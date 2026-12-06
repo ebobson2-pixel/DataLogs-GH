@@ -705,6 +705,21 @@ html[data-theme="light"] .home-hero::before {
   background:
     linear-gradient(120deg, rgba(var(--accent-rgb), 0.12), transparent 58%),
     var(--glass-bg);
+  background-image:
+    var(--glass-sheen),
+    linear-gradient(120deg, rgba(var(--accent-rgb), 0.12), transparent 58%);
+}
+
+.home-tool-card,
+.home-feature-card,
+.home-guide-card,
+.home-expect-card,
+.home-step,
+.why-card,
+.home-about-inner,
+.home-faq-item,
+.home-teaser-card {
+  background-image: var(--glass-sheen);
 }
 
 @media (max-width: 560px) {

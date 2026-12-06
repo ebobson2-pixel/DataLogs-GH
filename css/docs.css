@@ -81,6 +81,12 @@
   font-size: 0.88rem;
 }
 
+.docs-card,
+.docs-card pre,
+.api-status {
+  background-image: var(--glass-sheen);
+}
+
 .api-status.is-up {
   border-color: rgba(125, 255, 154, 0.4);
   color: var(--success);

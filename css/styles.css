@@ -18,10 +18,11 @@
   --success: #7dff9a;
   --radius: 18px;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  --glass-bg: rgba(18, 22, 27, 0.74);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-shadow: 0 20px 56px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --glass-backdrop-filter: blur(16px) saturate(140%);
+  --glass-bg: rgba(18, 22, 27, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.48);
+  --glass-shadow: 0 16px 42px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.52), inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  --glass-backdrop-filter: blur(5px) saturate(160%);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.025) 20%, transparent 44%);
   --header-bg: var(--glass-bg);
   --card-grad: var(--glass-bg);
   --input-bg: var(--glass-bg);
@@ -48,9 +49,9 @@ html[data-theme="light"] {
   --danger: #dc2626;
   --success: #15803d;
   --shadow: 0 16px 40px rgba(16, 40, 50, 0.1);
-  --glass-bg: rgba(255, 255, 255, 0.76);
-  --glass-border: rgba(255, 255, 255, 0.86);
-  --glass-shadow: 0 18px 48px rgba(16, 40, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --glass-bg: rgba(255, 255, 255, 0.16);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 16px 40px rgba(16, 40, 50, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(255, 255, 255, 0.42);
   --header-bg: var(--glass-bg);
   --card-grad: var(--glass-bg);
   --input-bg: var(--glass-bg);
@@ -58,6 +59,20 @@ html[data-theme="light"] {
   --nav-mobile-bg: var(--glass-bg);
   --nav-link: #102027;
   color-scheme: light;
+}
+
+html[data-glass-style="frosted"] {
+  --glass-bg: rgba(18, 22, 27, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-shadow: 0 20px 56px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-backdrop-filter: blur(18px) saturate(140%);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.015) 22%, transparent 46%);
+}
+
+html[data-theme="light"][data-glass-style="frosted"] {
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-shadow: 0 18px 48px rgba(16, 40, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 html[data-accent="sea"] {
@@ -173,6 +188,7 @@ html {
 
 body {
   margin: 0;
+  isolation: isolate;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
@@ -196,18 +212,24 @@ h1, h2, h3, h4 {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: -12%;
   pointer-events: none;
   background:
-    radial-gradient(900px 420px at 90% -10%, var(--yellow-soft), transparent 55%),
-    radial-gradient(700px 380px at -10% 20%, rgba(var(--accent-rgb), 0.05), transparent 50%);
-  z-index: 0;
+    radial-gradient(ellipse 42rem 28rem at 88% 8%, rgba(var(--accent-rgb), 0.22), transparent 68%),
+    radial-gradient(ellipse 36rem 26rem at 8% 40%, rgba(var(--accent-rgb), 0.15), transparent 70%);
+  z-index: -1;
+  opacity: 0.78;
 }
 
 html[data-theme="light"] body::before {
   background:
-    radial-gradient(900px 420px at 90% -10%, rgba(var(--accent-rgb), 0.12), transparent 55%),
-    radial-gradient(700px 380px at -10% 20%, rgba(var(--accent-rgb), 0.08), transparent 50%);
+    radial-gradient(ellipse 42rem 28rem at 88% 8%, rgba(var(--accent-rgb), 0.18), transparent 68%),
+    radial-gradient(ellipse 36rem 26rem at 8% 40%, rgba(var(--accent-rgb), 0.12), transparent 70%);
+  opacity: 0.58;
+}
+
+html[data-glass-style="frosted"] body::before {
+  opacity: 0.4;
 }
 
 img {
@@ -2581,4 +2603,41 @@ textarea,
 
 .package-card--telecel {
   background: rgba(225, 29, 46, 0.82);
+}
+
+/* A glossy top rim keeps clear surfaces legible without blurring their contents. */
+:is(
+  .site-header,
+  .nav-links,
+  .nav-links a:not(.btn-primary),
+  .accent-swatches,
+  .btn-ghost,
+  .btn-outline,
+  .card,
+  .modal,
+  .track-panel,
+  .track-card,
+  .wa-fab,
+  .pay-method,
+  .pay-net,
+  .pay-choice-card,
+  .pay-sheet-card,
+  .recipient-mode-btn,
+  .ben-chip,
+  .package-card,
+  .filter-btn:not(.active)
+) {
+  background-image: var(--glass-sheen);
+}
+
+.track-fab {
+  background-image:
+    var(--glass-sheen),
+    linear-gradient(135deg, rgba(var(--accent-rgb), 0.92), rgba(var(--accent-rgb), 0.72));
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+select,
+textarea {
+  background-image: var(--glass-sheen);
 }

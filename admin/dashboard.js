@@ -402,11 +402,17 @@
       document.getElementById("setting-wa").value = settings?.whatsapp_channel_url || "";
       document.getElementById("setting-support").value = settings?.support_contact || "";
       document.getElementById("setting-support-label").value = settings?.support_label || "Support";
+      document.getElementById("setting-glass-style").value =
+        settings?.glass_style === "frosted" ? "frosted" : "clear";
       document.getElementById("setting-withdraw-threshold").value = settings?.withdrawal_threshold ?? 13;
       document.getElementById("setting-activation-enabled").checked = !!settings?.agent_activation_fee_enabled;
       document.getElementById("setting-activation-fee").value = settings?.agent_activation_fee ?? 0;
-    } catch {
-      /* keep empty */
+    } catch (err) {
+      document.getElementById("setting-glass-style").value =
+        window.DataLogsTheme?.currentGlassStyle?.() || "clear";
+      const error = document.getElementById("settings-error");
+      error.hidden = false;
+      error.textContent = err.message || "Could not load site settings.";
     }
   }
 
@@ -421,10 +427,12 @@
         whatsappChannelUrl: document.getElementById("setting-wa").value,
         supportContact: document.getElementById("setting-support").value,
         supportLabel: document.getElementById("setting-support-label").value,
+        glassStyle: document.getElementById("setting-glass-style").value,
         withdrawalThreshold: document.getElementById("setting-withdraw-threshold").value,
         agentActivationFeeEnabled: document.getElementById("setting-activation-enabled").checked,
         agentActivationFee: document.getElementById("setting-activation-fee").value,
       });
+      window.DataLogsTheme?.applyGlassStyle(document.getElementById("setting-glass-style").value);
       ok.hidden = false;
     } catch (err) {
       error.hidden = false;

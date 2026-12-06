@@ -2573,6 +2573,7 @@ html:not([data-theme="light"]) .agent-site {
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
 }
 
 .dash-scrim {
@@ -2588,6 +2589,7 @@ html:not([data-theme="light"]) .agent-site {
   border-color: var(--glass-border);
   background: var(--glass-bg);
   box-shadow: var(--glass-shadow);
+  background-image: var(--glass-sheen);
 }
 
 .plug-dash .side-link.active {
@@ -2603,8 +2605,10 @@ html:not([data-theme="light"]) .agent-site {
   background: var(--glass-bg);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
 }
 
 .agent-site .agent-hero-wallet {
   background: rgba(var(--accent-rgb), 0.14);
+  background-image: var(--glass-sheen);
 }

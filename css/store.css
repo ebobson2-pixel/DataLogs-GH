@@ -2062,6 +2062,7 @@ html:not([data-theme="light"]) .store-body {
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
 }
 
 .store-nav-tab,
@@ -2072,6 +2073,7 @@ html:not([data-theme="light"]) .store-body {
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
 }
 
 .store-body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
@@ -2086,6 +2088,7 @@ html:not([data-theme="light"]) .store-body {
   color: var(--store-ink);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
 }
 
 .store-body .modal {
@@ -2101,4 +2104,5 @@ html:not([data-theme="light"]) .store-body {
 .store-bundle:hover {
   background: var(--glass-bg);
   border-color: rgba(var(--store-accent-rgb), 0.45);
+  background-image: var(--glass-sheen);
 }
