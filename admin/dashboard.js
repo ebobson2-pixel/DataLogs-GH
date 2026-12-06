@@ -664,6 +664,7 @@
       network: row.network,
       gb: Number(row.gb),
       size_gb_text: row.size_gb_text || row.package_name || null,
+      costPrice: row.cost_price == null || row.cost_price === "" ? null : Number(row.cost_price),
       price: Number(row.retail_price),
       retail: Number(row.retail_price),
       agentPrice,
@@ -686,23 +687,27 @@
     if (!body) return;
     const list = filteredPackages();
     if (!packagesCache.length) {
-      body.innerHTML = `<tr><td colspan="7">No packages yet.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="8">No packages yet.</td></tr>`;
       return;
     }
     if (!list.length) {
-      body.innerHTML = `<tr><td colspan="7">No packages for this network filter.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="8">No packages for this network filter.</td></tr>`;
       return;
     }
     body.innerHTML = list
       .map((p) => {
         const agent = Number(p.defaultAgentPrice ?? p.agentPrice);
         const retail = Number(p.retail);
+        const rawCost = p.costPrice ?? p.cost_price;
+        const cost = rawCost == null || rawCost === "" ? null : Number(rawCost);
+        const costLabel = Number.isFinite(cost) ? formatCedi(cost) : "—";
         const isActive = p.active !== false;
         const payload = JSON.stringify(p).replace(/'/g, "&#39;");
         return `
       <tr data-package-row="${p.id}" class="${isActive ? "" : "is-inactive-row"}">
         <td>${NETWORKS[p.network]?.name || p.network}</td>
         <td>${p.gb}</td>
+        <td>${costLabel}</td>
         <td>
           <input class="price-inline-input" type="number" min="0" step="0.01" data-pkg-retail="${p.id}" value="${retail}">
         </td>
@@ -732,7 +737,7 @@
     const usersBody = document.getElementById("users-body");
     if (usersBody) usersBody.innerHTML = `<div class="empty-state">${escapeHtml(text)}</div>`;
     const packagesBody = document.getElementById("packages-body");
-    if (packagesBody) packagesBody.innerHTML = `<tr><td colspan="7">${escapeHtml(text)}</td></tr>`;
+    if (packagesBody) packagesBody.innerHTML = `<tr><td colspan="8">${escapeHtml(text)}</td></tr>`;
     const ordersBody = document.getElementById("orders-body");
     if (ordersBody) ordersBody.innerHTML = `<tr><td colspan="13">${escapeHtml(text)}</td></tr>`;
     const storesBody = document.getElementById("stores-body");
@@ -1209,7 +1214,7 @@
     const el = document.getElementById("markup-info-copy");
     if (!el) return;
     const name = packageFilter === "all" ? "All" : NETWORKS[packageFilter]?.name || packageFilter;
-    el.innerHTML = "Markup changes all Public and Agent prices for the selected network. Example: GH\u20B5 4.10 at +10% becomes GH\u20B5 4.51. After applying, click Save Prices. Markup only affects the currently selected network (" + name + ").";
+    el.innerHTML = "Markup changes Public and Agent prices using DataPlug cost when available, or each current price otherwise. After applying, click Save Prices. Markup only affects the currently selected network (" + name + ").";
   }
 
   function markupPercentValue() {
@@ -1249,12 +1254,17 @@
     const rate = percent / 100;
     rows.forEach((row) => {
       const id = row.getAttribute("data-package-row");
+      const pkg = packagesCache.find((item) => item.id === id);
+      const rawCost = pkg?.costPrice ?? pkg?.cost_price;
+      const hasCost = rawCost != null && rawCost !== "";
+      const cost = hasCost ? Number(rawCost) : null;
       ["data-pkg-retail", "data-pkg-agent"].forEach((attr) => {
         const input = row.querySelector(`[${attr}="${id}"]`);
         if (!input) return;
         const current = Number(input.value);
-        if (!Number.isFinite(current)) return;
-        input.value = String(Math.max(0, roundCedi(current + current * rate)).toFixed(2));
+        const base = hasCost ? cost : current;
+        if (!Number.isFinite(base)) return;
+        input.value = String(Math.max(0, roundCedi(base + base * rate)).toFixed(2));
       });
     });
     const name = NETWORKS[packageFilter]?.name || packageFilter;

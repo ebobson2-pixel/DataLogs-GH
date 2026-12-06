@@ -170,7 +170,7 @@
             <div class="markup-info">
               <p class="markup-info-title">USE Markup if you feel lazy and do not want to edit each GB price one by one</p>
               <p class="markup-info-sub">Markup Explanation (Remember to click save after applying markup)</p>
-              <p id="markup-info-copy">Markup changes all Public and Agent prices for the selected network. Example: GH&#8373; 4.10 at +10% becomes GH&#8373; 4.51. After applying, click Save Prices. Markup only affects the currently selected network (MTN).</p>
+              <p id="markup-info-copy">Markup changes Public and Agent prices using DataPlug cost when available, or the current price otherwise. After applying, click Save Prices. Markup only affects the currently selected network (MTN).</p>
             </div>
             <p class="markup-formula-line">Formula: Base Price + (Base Price × %). Pick a network first — All is view-only.</p>
             <p class="markup-warn" id="markup-warn" hidden></p>
@@ -180,10 +180,10 @@
               <table class="orders-table markup-table">
                 <thead>
                   <tr>
-                    <th>Network</th><th>Size</th><th>Public</th><th>Agent</th><th>Validity</th><th>Available</th><th></th>
+                    <th>Network</th><th>Size</th><th>Cost</th><th>Public</th><th>Agent</th><th>Validity</th><th>Available</th><th></th>
                   </tr>
                 </thead>
-                <tbody id="packages-body"><tr><td colspan="6">Loading…</td></tr></tbody>
+                <tbody id="packages-body"><tr><td colspan="8">Loading…</td></tr></tbody>
               </table>
             </div>
             <div class="markup-save-wrap">

@@ -65,7 +65,7 @@ function mapPackage(row) {
     network: row.network,
     gb: Number(row.gb),
     size_gb_text: String(row.size_gb_text || row.package_name || "").trim() || null,
-    costPrice: Number(row.cost_price),
+    costPrice: row.cost_price == null || row.cost_price === "" ? null : Number(row.cost_price),
     price: Number(row.retail_price),
     retail: Number(row.retail_price),
     agentPrice,
