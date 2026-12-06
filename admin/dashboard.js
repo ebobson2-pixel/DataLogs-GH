@@ -192,19 +192,104 @@
     if (activeInput) activeInput.checked = true;
   });
 
+  const dataplugNetworks = [
+    "mtn",
+    "airteltigo",
+    "telecel",
+    "mtn_express",
+    "mashup",
+    "mtn_special",
+    "telecel_special",
+    "atbigtime",
+  ];
+  const textBundleNetworks = new Set(["mashup", "mtn_special", "telecel_special"]);
+  const networkAliases = {
+    mtn: "mtn",
+    yello: "mtn",
+    mtn_ghana: "mtn",
+    airteltigo: "airteltigo",
+    airtel_tigo: "airteltigo",
+    at: "airteltigo",
+    at_ishare: "airteltigo",
+    telecel: "telecel",
+    vodafone: "telecel",
+    mtn_express: "mtn_express",
+    mashup: "mashup",
+    mtn_mashup: "mashup",
+    mtn_special: "mtn_special",
+    telecel_special: "telecel_special",
+    atbigtime: "atbigtime",
+    at_bigtime: "atbigtime",
+  };
+
+  function normalizeDataPlugNetwork(value) {
+    const key = String(value || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[\s-]+/g, "_")
+      .replace(/[^a-z0-9_]/g, "")
+      .replace(/_+/g, "_");
+    return networkAliases[key] || null;
+  }
+
+  function normalizeCatalogSizeGb(item) {
+    const fields = [
+      item.size_gb,
+      item.gb,
+      item.gb_size,
+      item.data_size_gb,
+      item.bundle_size_gb,
+      item.size,
+      item.package_size,
+    ];
+    for (const value of fields) {
+      if (value === undefined || value === null || value === "") continue;
+      if (typeof value === "number") return value;
+      const match = String(value).trim().match(/^(\d+(?:\.\d+)?)\s*(?:gb)?$/i);
+      if (match) return Number(match[1]);
+    }
+    return NaN;
+  }
+
+  function normalizeCatalogCost(item) {
+    const fields = [
+      item.cost_price,
+      item.costPrice,
+      item.wholesale_price,
+      item.wholesalePrice,
+      item.wholesale,
+      item.cost,
+      item.price,
+      item.price_ghs,
+      item.package_price,
+      item.unit_price,
+      item.unitPrice,
+    ];
+    for (const value of fields) {
+      if (value === undefined || value === null || value === "") continue;
+      const normalized = typeof value === "number"
+        ? value
+        : Number(String(value).replace(/,/g, "").replace(/[^\d.+-]/g, ""));
+      if (Number.isFinite(normalized)) return normalized;
+    }
+    return NaN;
+  }
+
+  function normalizeCatalogLabel(item) {
+    return String(
+      item.size_gb_text ??
+      item.package_name ??
+      item.bundle_name ??
+      item.size_label ??
+      item.name ??
+      item.label ??
+      ""
+    ).trim() || null;
+  }
+
   document.getElementById("packages-sync-dataplug")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const status = document.getElementById("packages-sync-status");
-    const networks = [
-      "mtn",
-      "airteltigo",
-      "telecel",
-      "mtn_express",
-      "mashup",
-      "mtn_special",
-      "telecel_special",
-      "atbigtime",
-    ];
     let added = 0;
     let updated = 0;
     button.disabled = true;
@@ -213,56 +298,49 @@
 
     try {
       const [catalogs, existing] = await Promise.all([
-        Promise.all(networks.map((network) => DataLogsAPI.fetchDataPlugPackages(network))),
+        Promise.all(dataplugNetworks.map((network) => DataLogsAPI.fetchDataPlugPackages(network))),
         DataLogsAPI.fetchPackages({ includeInactive: true, applyCustomPrices: false }),
       ]);
       const existingPackages = [...existing];
       const seenCatalogKeys = new Set();
       const matchedIds = new Set();
-      for (let networkIndex = 0; networkIndex < networks.length; networkIndex += 1) {
-        const network = networks[networkIndex];
+      for (let networkIndex = 0; networkIndex < dataplugNetworks.length; networkIndex += 1) {
+        const network = dataplugNetworks[networkIndex];
+        const matchByText = textBundleNetworks.has(network);
         for (const item of catalogs[networkIndex]) {
-          const itemNetwork = String(item.network || network).toLowerCase().trim();
+          const itemNetwork = normalizeDataPlugNetwork(item.network || network);
           if (itemNetwork !== network) {
-            throw new Error(`DataPlug returned a ${itemNetwork} package while syncing ${network}.`);
+            throw new Error(`DataPlug returned an unsupported or mismatched network while syncing ${network}.`);
           }
-          const sizeGb = Number(item.size_gb ?? item.gb);
-          const sizeGbText = String(item.size_gb_text || item.package_name || "").trim() || null;
-          const costPrice = Number(
-            item.cost_price ?? item.wholesale_price ?? item.wholesale ?? item.cost ?? item.price
-          );
+          const sizeGb = normalizeCatalogSizeGb(item);
+          const sizeGbText = normalizeCatalogLabel(item);
+          const costPrice = normalizeCatalogCost(item);
           if (!Number.isFinite(sizeGb) || sizeGb <= 0) {
             throw new Error(`DataPlug returned an invalid size for a ${network} package.`);
           }
           if (!Number.isFinite(costPrice) || costPrice < 0) {
             throw new Error(`DataPlug returned an invalid cost for a ${network} package.`);
           }
+          if (matchByText && !sizeGbText) {
+            throw new Error(`DataPlug returned a ${network} package without its bundle label.`);
+          }
 
-          const catalogKey = `${network}|${sizeGbText ? sizeGbText.toLowerCase() : sizeGb}`;
+          const normalizedLabel = sizeGbText?.replace(/\s+/g, " ").toLowerCase() || "";
+          const catalogKey = `${network}|${matchByText ? normalizedLabel : sizeGb}`;
           if (seenCatalogKeys.has(catalogKey)) continue;
           seenCatalogKeys.add(catalogKey);
 
-          let match = sizeGbText
+          let match = matchByText
             ? existingPackages.find((pkg) =>
-              pkg.network === network &&
-              String(pkg.size_gb_text || "").trim().toLowerCase() === sizeGbText.toLowerCase() &&
+              normalizeDataPlugNetwork(pkg.network) === network &&
+              String(pkg.size_gb_text || "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedLabel &&
               !matchedIds.has(pkg.id)
             )
             : existingPackages.find((pkg) =>
-              pkg.network === network &&
+              normalizeDataPlugNetwork(pkg.network) === network &&
               Math.abs(Number(pkg.gb) - sizeGb) < 0.00001 &&
               !matchedIds.has(pkg.id)
             );
-          if (!match && sizeGbText) {
-            const unlabeledMatches = existingPackages.filter((pkg) =>
-              pkg.network === network &&
-              !String(pkg.size_gb_text || "").trim() &&
-              Math.abs(Number(pkg.gb) - sizeGb) < 0.00001 &&
-              !matchedIds.has(pkg.id)
-            );
-            if (unlabeledMatches.length === 1) match = unlabeledMatches[0];
-          }
-
           if (match) {
             await DataLogsAPI.upsertPackage({
               id: match.id,
