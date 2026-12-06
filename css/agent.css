@@ -2612,3 +2612,83 @@ html:not([data-theme="light"]) .agent-site {
   background: rgba(var(--accent-rgb), 0.14);
   background-image: var(--glass-sheen);
 }
+
+html .dash-sidebar,
+html .plug-dash .dash-sidebar,
+html .dash-sidebar .side-foot,
+html .plug-dash .dash-sidebar .side-foot {
+  background: var(--menu-glass-bg);
+  background-image: var(--menu-glass-sheen);
+  border-color: var(--menu-glass-border);
+  box-shadow: var(--menu-glass-shadow);
+  backdrop-filter: var(--menu-glass-filter);
+  -webkit-backdrop-filter: var(--menu-glass-filter);
+}
+
+html .dash-sidebar .side-link,
+html .plug-dash .dash-sidebar .side-link,
+html .plug-mobile-nav .plug-mobile-nav-btn:not(.active) {
+  color: var(--text);
+  background: var(--menu-glass-bg);
+  background-image: var(--menu-glass-sheen);
+  border: 1px solid var(--menu-glass-border);
+  box-shadow: var(--menu-glass-shadow);
+  backdrop-filter: var(--menu-glass-filter);
+  -webkit-backdrop-filter: var(--menu-glass-filter);
+}
+
+html .dash-sidebar .side-link:hover,
+html .plug-dash .dash-sidebar .side-link:hover {
+  color: var(--accent);
+  background: linear-gradient(rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.14)), var(--menu-glass-bg);
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+html .plug-dash .dash-sidebar .side-link.active,
+html .dash-sidebar .side-link.active,
+html .plug-mobile-nav .plug-mobile-nav-btn.active {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+  border-style: solid;
+  border-width: 1px;
+}
+
+html .mobile-menu-btn,
+html .dash-body .mobile-menu-btn,
+html .plug-dash .mobile-menu-btn,
+html .collapse-btn,
+html .plug-dash .collapse-btn {
+  color: var(--accent);
+  background: var(--menu-glass-bg);
+  background-image: var(--menu-glass-sheen);
+  border: 1px solid var(--menu-glass-border);
+  box-shadow: var(--menu-glass-shadow);
+  backdrop-filter: var(--menu-glass-filter);
+  -webkit-backdrop-filter: var(--menu-glass-filter);
+}
+
+html .mobile-menu-btn:hover,
+html .collapse-btn:hover {
+  background: linear-gradient(rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.16)), var(--menu-glass-bg);
+  border-color: var(--accent);
+}
+
+.dash-scrim {
+  background: rgba(2, 6, 12, 0.48);
+  backdrop-filter: var(--menu-glass-filter);
+  -webkit-backdrop-filter: var(--menu-glass-filter);
+}
+
+html[data-theme="light"] .dash-scrim {
+  background: rgba(12, 22, 32, 0.28);
+}
+
+.plug-mobile-nav {
+  background: var(--menu-glass-bg);
+  background-image: var(--menu-glass-sheen);
+  border-color: var(--menu-glass-border);
+  box-shadow: var(--menu-glass-shadow);
+  backdrop-filter: var(--menu-glass-filter);
+  -webkit-backdrop-filter: var(--menu-glass-filter);
+}
