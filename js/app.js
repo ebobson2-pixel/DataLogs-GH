@@ -126,61 +126,141 @@
   } catch (err) {
     console.error(err);
     window.__PACKAGES = [];
+    const filterStatus = document.getElementById("network-filter-status");
+    if (filterStatus) filterStatus.textContent = "Live packages could not be loaded.";
     document.querySelectorAll("[data-packages]").forEach((grid) => {
       grid.innerHTML = `<p class="error">Could not load packages. Check your connection.</p>`;
     });
     return;
   }
 
+  let selectedNetwork = "all";
+  const searchInput = document.getElementById("package-search");
+  const packageGrid = document.getElementById("all-packages");
+  const filterGroup = document.querySelector("[data-filter-group]");
+  const filterStatus = document.getElementById("network-filter-status");
+  const availableNetworks = NETWORK_ORDER.filter((network) => packagesFor(network).length > 0);
+
+  if (filterGroup) {
+    const filters = [
+      { id: "all", name: "All networks", count: window.__PACKAGES.length },
+      ...availableNetworks.map((id) => ({
+        id,
+        name: NETWORKS[id].name,
+        count: packagesFor(id).length,
+      })),
+    ];
+    filterGroup.innerHTML = filters
+      .map(
+        ({ id, name, count }, index) => `
+          <button class="network-filter-pill${index === 0 ? " active" : ""} network-filter-pill--${id}" type="button" data-filter="${id}" aria-pressed="${index === 0}">
+            <span class="network-filter-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(name)}</span>
+            <span class="network-filter-count">${count}</span>
+          </button>
+        `
+      )
+      .join("");
+  }
+  if (filterStatus) {
+    filterStatus.textContent = availableNetworks.length
+      ? `${availableNetworks.length} network options · ${window.__PACKAGES.length} live bundles`
+      : "No bundles are available right now.";
+  }
+
+  function renderSelectedPackages() {
+    if (!packageGrid) return;
+    const query = searchInput?.value.trim().toLowerCase() || "";
+    const selected = packagesFor(selectedNetwork);
+    if (!query) {
+      renderPackages(packageGrid, selectedNetwork, Number(packageGrid.dataset.limit || 0));
+      updatePackageCount(selected.length);
+      return;
+    }
+
+    const filtered = packagesForInDisplayOrder(selectedNetwork).filter((item) => {
+      const haystack = [
+        NETWORKS[item.network]?.name || item.network,
+        packageSizeLabel(item),
+        item.validity,
+        item.price,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+    packageGrid.classList.remove("package-groups");
+    packageGrid.classList.add("package-grid");
+    packageGrid.innerHTML = filtered.length
+      ? filtered.map(packageCardHTML).join("")
+      : `<p class="hint">No bundles match “${escapeHtml(searchInput.value.trim())}”.</p>`;
+    updatePackageCount(filtered.length);
+  }
+
+  function updatePackageCount(count) {
+    const resultCount = document.getElementById("package-result-count");
+    if (!resultCount) return;
+    resultCount.textContent = `${count} bundle${count === 1 ? "" : "s"}`;
+  }
+
   document.querySelectorAll("[data-packages]").forEach((grid) => {
     renderPackages(grid, grid.dataset.packages, Number(grid.dataset.limit || 0));
   });
+  renderSelectedPackages();
 
-  const searchInput = document.getElementById("package-search");
-  if (searchInput) {
-    searchInput.addEventListener("input", () => {
-      const q = searchInput.value.trim().toLowerCase();
-      document.querySelectorAll("[data-packages]").forEach((grid) => {
-        if (!q) {
-          renderPackages(grid, grid.dataset.packages, Number(grid.dataset.limit || 0));
-          return;
-        }
-        const list = sortPackages(
-          packagesFor(grid.dataset.packages === "all" ? "all" : grid.dataset.packages).filter((p) => {
-            const hay = `${NETWORKS[p.network]?.name || p.network} ${p.gb}gb ${p.validity} ${p.price}`.toLowerCase();
-            return hay.includes(q);
-          })
-        );
-        grid.classList.remove("package-groups");
-        grid.classList.add("package-grid");
-        grid.innerHTML = list.length
-          ? list.map(packageCardHTML).join("")
-          : `<p class="hint">No packages match “${escapeHtml(q)}”.</p>`;
-      });
+  packageGrid?.addEventListener("click", (event) => {
+    const card = event.target.closest(".bundle-card");
+    if (!card || !packageGrid.contains(card)) return;
+    packageGrid.querySelectorAll(".bundle-card.is-selected").forEach((item) => {
+      item.classList.remove("is-selected");
+      item.setAttribute("aria-pressed", "false");
     });
+    card.classList.add("is-selected");
+    card.setAttribute("aria-pressed", "true");
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", renderSelectedPackages);
   }
 
   document.querySelectorAll("[data-filter-group]").forEach((group) => {
-    group.querySelectorAll("[data-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        group.querySelectorAll("[data-filter]").forEach((item) => item.classList.remove("active"));
-        btn.classList.add("active");
-        const grid = document.querySelector(group.dataset.filterGroup);
-        if (grid) renderPackages(grid, btn.dataset.filter, Number(grid.dataset.limit || 0));
+    group.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-filter]");
+      if (!btn || !group.contains(btn)) return;
+      selectedNetwork = btn.dataset.filter;
+      group.querySelectorAll("[data-filter]").forEach((item) => {
+        const active = item === btn;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", String(active));
       });
+      renderSelectedPackages();
     });
   });
 
   const params = new URLSearchParams(window.location.search);
   const networkParam = params.get("network");
-  if (networkParam && page === "packages") {
-    const filterBtn = document.querySelector(`[data-filter-group] [data-filter="${networkParam}"]`);
-    filterBtn?.click();
-    document.getElementById("all-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (NETWORK_ORDER.includes(networkParam) && page === "packages") {
+    const filterBtn = filterGroup?.querySelector(`[data-filter="${networkParam}"]`);
+    if (filterBtn) {
+      filterBtn.click();
+      document.getElementById("all-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 })();
 
-const NETWORK_ORDER = ["mtn", "airteltigo", "telecel"];
+const NETWORK_ORDER = ["mtn", "mtn_express", "mashup", "mtn_special", "airteltigo", "atbigtime", "telecel", "telecel_special"];
+
+function packagesForInDisplayOrder(network) {
+  if (network !== "all") return sortPackages(packagesFor(network));
+  return NETWORK_ORDER.flatMap((id) => sortPackages(packagesFor(id)));
+}
+
+function packageSizeLabel(item) {
+  const text = String(item.size_gb_text || "").trim();
+  if (text) return text;
+  const gb = Number(item.gb);
+  return Number.isFinite(gb) && gb > 0 ? `${gb}GB` : "Data bundle";
+}
 
 function sortPackages(list) {
   return [...list].sort((a, b) => {
@@ -191,6 +271,27 @@ function sortPackages(list) {
 }
 
 function packageCardHTML(item) {
+  if (document.body.classList.contains("package-browser-page")) {
+    const network = NETWORKS[item.network]?.name || item.network;
+    const size = packageSizeLabel(item);
+    return `
+      <button class="bundle-card bundle-card--${item.network}" type="button" data-buy="${escapeHtml(item.id)}" data-tier="retail" aria-pressed="false" aria-label="Select ${escapeHtml(size)} on ${escapeHtml(network)} for ${formatCedi(item.price)}">
+        <span class="bundle-card-topline">
+          ${item.tag ? `<span class="bundle-card-tag">${escapeHtml(item.tag)}</span>` : ""}
+          <span class="bundle-card-network"><span class="bundle-network-dot" aria-hidden="true"></span>${escapeHtml(network)}</span>
+        </span>
+        <span class="bundle-card-main">
+          <span class="bundle-card-size">${escapeHtml(size)}</span>
+          <span class="bundle-card-validity">${escapeHtml(item.validity || "Validity varies")}</span>
+        </span>
+        <span class="bundle-card-footer">
+          <span class="bundle-card-price">${formatCedi(item.price)}<small>one-time</small></span>
+          <span class="bundle-card-action">Select &amp; Buy <span aria-hidden="true">→</span></span>
+        </span>
+      </button>
+    `;
+  }
+
   return `
       <button class="card package-card package-card--${item.network}" type="button" data-buy="${item.id}" data-tier="retail">
         ${item.tag ? `<span class="tag">${item.tag}</span>` : ""}
@@ -212,9 +313,7 @@ function renderPackages(grid, network, limit) {
   }
 
   const perNetworkLimit = Number(grid.dataset.limitPerNetwork || 0);
-  const useGrouped =
-    network === "all" &&
-    (grid.dataset.grouped !== undefined || grid.id === "all-packages");
+  const useGrouped = network === "all" && grid.dataset.grouped !== undefined;
 
   if (useGrouped) {
     grid.classList.add("package-groups");
@@ -247,7 +346,7 @@ function renderPackages(grid, network, limit) {
 
   grid.classList.remove("package-groups");
   grid.classList.add("package-grid");
-  let list = sortPackages(packagesFor(network));
+  let list = packagesForInDisplayOrder(network);
   if (limit > 0) list = list.slice(0, limit);
   if (!list.length) {
     grid.innerHTML = `<p class="hint">No packages available right now.</p>`;

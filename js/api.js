@@ -109,7 +109,11 @@ const DataLogsAPI = (() => {
   }
 
   async function fetchPackages({ includeInactive = false, applyCustomPrices } = {}) {
-    let query = client.from("packages").select("*").order("sort_order", { ascending: true });
+    let query = client
+      .from("packages")
+      .select("*")
+      .in("network", Object.keys(NETWORKS))
+      .order("sort_order", { ascending: true });
     if (!includeInactive) query = query.eq("active", true);
     const { data, error } = await query;
     if (error) throw error;

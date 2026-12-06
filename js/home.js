@@ -104,19 +104,20 @@
       el.innerHTML = `<p class="hint">Data packages are available on the Buy data page.</p>`;
       return;
     }
-    const nets = ["mtn", "airteltigo", "telecel"];
+    const nets = NETWORK_ORDER;
     el.innerHTML = nets
       .map((netId) => {
         const list = pkgs.filter((p) => p.network === netId);
         if (!list.length) return "";
         const from = Math.min(...list.map((p) => Number(p.price)));
-        const maxGb = Math.max(...list.map((p) => Number(p.gb)));
+        const maxGb = Math.max(...list.map((p) => Number(p.gb)).filter((gb) => Number.isFinite(gb)));
         const net = NETWORKS[netId]?.name || netId;
+        const range = maxGb > 0 ? `Up to ${maxGb}GB` : "Text bundle options";
         return `
           <a class="home-teaser-card home-teaser-card--${netId}" href="packages.html?network=${netId}">
             <span class="pill">${net}</span>
             <strong>${list.length} package${list.length === 1 ? "" : "s"}</strong>
-            <span class="hint">From ${formatCedi(from)} · up to ${maxGb}GB</span>
+            <span class="hint">From ${formatCedi(from)} · ${range}</span>
             <span class="tap-hint">View on Buy data &rarr;</span>
           </a>`;
       })

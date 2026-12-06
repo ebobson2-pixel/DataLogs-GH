@@ -235,6 +235,7 @@
       state.beneficiaryLabel = modal.querySelector("#ben-label")?.value?.trim() || "";
       openStep("method");
     });
+    recipientInput.focus();
   }
 
   function packageBasePrice() {
