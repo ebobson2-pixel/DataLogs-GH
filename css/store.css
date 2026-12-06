@@ -2084,15 +2084,27 @@ html:not([data-theme="light"]) .store-body {
 .store-body .modal input,
 .store-body .track-form input {
   border-color: var(--glass-border);
-  background: var(--glass-bg);
+  background: var(--input-bg);
   color: var(--store-ink);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
   background-image: var(--glass-sheen);
 }
 
 .store-body .modal {
   color: var(--store-ink);
+  background: var(--modal-bg);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
+}
+
+.store-mobile-nav {
+  background: var(--menu-glass-bg);
+  background-image: var(--menu-glass-sheen);
+  border-color: var(--menu-glass-border);
+  box-shadow: var(--menu-glass-shadow);
+  backdrop-filter: var(--menu-glass-filter);
+  -webkit-backdrop-filter: var(--menu-glass-filter);
 }
 
 .store-body .modal .hint,
@@ -2105,4 +2117,10 @@ html:not([data-theme="light"]) .store-body {
   background: var(--glass-bg);
   border-color: rgba(var(--store-accent-rgb), 0.45);
   background-image: var(--glass-sheen);
+}
+
+.store-body .track-panel {
+  background: var(--modal-bg);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
 }

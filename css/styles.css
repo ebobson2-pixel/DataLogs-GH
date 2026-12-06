@@ -18,21 +18,23 @@
   --success: #7dff9a;
   --radius: 18px;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  --glass-bg: rgba(18, 22, 27, 0.1);
-  --glass-border: rgba(255, 255, 255, 0.48);
+  --glass-bg: rgba(18, 22, 27, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.36);
   --glass-shadow: 0 16px 42px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.52), inset 0 -1px 0 rgba(255, 255, 255, 0.1);
-  --glass-backdrop-filter: blur(5px) saturate(160%);
+  --glass-backdrop-filter: blur(12px) saturate(160%);
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.025) 20%, transparent 44%);
-  --menu-glass-bg: rgba(12, 16, 22, 0.88);
+  --control-glass-bg: rgba(18, 22, 27, 0.94);
+  --control-backdrop-filter: blur(20px) saturate(140%);
+  --menu-glass-bg: rgba(12, 16, 22, 0.94);
   --menu-glass-border: rgba(255, 255, 255, 0.34);
   --menu-glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   --menu-glass-filter: blur(24px) saturate(150%);
   --menu-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 24%, transparent 52%);
   --header-bg: var(--glass-bg);
   --card-grad: var(--glass-bg);
-  --input-bg: var(--glass-bg);
-  --modal-bg: var(--glass-bg);
-  --nav-mobile-bg: var(--glass-bg);
+  --input-bg: var(--control-glass-bg);
+  --modal-bg: var(--control-glass-bg);
+  --nav-mobile-bg: var(--menu-glass-bg);
   --nav-link: #f2f2f2;
   --on-accent: #0b0b0b;
   --font-display: "Syne", sans-serif;
@@ -54,33 +56,34 @@ html[data-theme="light"] {
   --danger: #dc2626;
   --success: #15803d;
   --shadow: 0 16px 40px rgba(16, 40, 50, 0.1);
-  --glass-bg: rgba(255, 255, 255, 0.16);
-  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(26, 48, 61, 0.16);
   --glass-shadow: 0 16px 40px rgba(16, 40, 50, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(255, 255, 255, 0.42);
-  --menu-glass-bg: rgba(248, 252, 255, 0.86);
-  --menu-glass-border: rgba(255, 255, 255, 0.98);
+  --control-glass-bg: rgba(255, 255, 255, 0.94);
+  --menu-glass-bg: rgba(248, 252, 255, 0.94);
+  --menu-glass-border: rgba(26, 48, 61, 0.16);
   --menu-glass-shadow: 0 20px 52px rgba(16, 40, 50, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.98);
   --menu-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.12) 24%, transparent 52%);
   --header-bg: var(--glass-bg);
   --card-grad: var(--glass-bg);
-  --input-bg: var(--glass-bg);
-  --modal-bg: var(--glass-bg);
-  --nav-mobile-bg: var(--glass-bg);
+  --input-bg: var(--control-glass-bg);
+  --modal-bg: var(--control-glass-bg);
+  --nav-mobile-bg: var(--menu-glass-bg);
   --nav-link: #102027;
   color-scheme: light;
 }
 
 html[data-glass-style="frosted"] {
-  --glass-bg: rgba(18, 22, 27, 0.76);
-  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-bg: rgba(18, 22, 27, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.24);
   --glass-shadow: 0 20px 56px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --glass-backdrop-filter: blur(18px) saturate(140%);
+  --glass-backdrop-filter: blur(20px) saturate(140%);
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.015) 22%, transparent 46%);
 }
 
 html[data-theme="light"][data-glass-style="frosted"] {
-  --glass-bg: rgba(255, 255, 255, 0.82);
-  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(26, 48, 61, 0.16);
   --glass-shadow: 0 18px 48px rgba(16, 40, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
@@ -518,12 +521,12 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
   grid-template-columns: repeat(4, 32px);
   gap: 10px;
   padding: 12px;
-  background: var(--glass-bg);
+  background: var(--modal-bg);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
   box-shadow: var(--shadow);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
 }
 
 .accent-swatches[hidden] {
@@ -1024,14 +1027,14 @@ input,
 select,
 textarea {
   width: 100%;
-  background: var(--glass-bg);
+  background: var(--input-bg);
   border: 1px solid var(--glass-border);
   color: var(--text);
   border-radius: 12px;
   padding: 12px 14px;
   outline: none;
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
 }
 
 input:focus,
@@ -1158,13 +1161,13 @@ textarea:focus {
   max-height: min(92dvh, 760px);
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--glass-bg);
+  background: var(--modal-bg);
   border: 1px solid var(--glass-border);
   border-radius: 24px;
   padding: 22px;
   box-shadow: var(--glass-shadow), 0 0 0 1px rgba(var(--accent-rgb), 0.12);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
   transform: translateY(32px) scale(0.92);
   opacity: 0;
   transition: transform 0.45s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.28s ease;
@@ -1479,6 +1482,8 @@ textarea:focus {
   border-radius: 20px 20px 16px 16px;
   padding: 18px;
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.25);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
   animation: pay-sheet-up 0.38s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
@@ -1849,13 +1854,13 @@ body.pay-open {
   right: 0;
   bottom: 64px;
   width: min(420px, calc(100vw - 28px));
-  background: var(--glass-bg);
+  background: var(--modal-bg);
   border: 1px solid var(--glass-border);
   border-radius: 18px;
   padding: 16px;
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
   color: var(--text);
 }
 
@@ -2573,10 +2578,10 @@ textarea,
 .pay-sheet-card,
 .recipient-mode-btn,
 .ben-chip {
-  background: var(--glass-bg);
+  background: var(--input-bg);
   border-color: var(--glass-border);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
 }
 
 .btn-outline {
@@ -2588,10 +2593,14 @@ textarea,
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
-.filter-btn:not(.active),
+.filter-btn:not(.active) {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+}
+
 .recipient-mode-btn,
 .ben-chip {
-  background: var(--glass-bg);
+  background: var(--input-bg);
   border-color: var(--glass-border);
 }
 

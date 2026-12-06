@@ -2022,8 +2022,8 @@
   --yellow-soft: var(--plug-green-soft);
   --yellow-glow: var(--plug-green-glow);
   --header-bg: var(--glass-bg);
-  --input-bg: var(--glass-bg);
-  --modal-bg: var(--glass-bg);
+  --input-bg: var(--control-glass-bg);
+  --modal-bg: var(--control-glass-bg);
   --shadow: var(--plug-shadow);
   --card-grad: var(--plug-surface);
   --success: #059669;
@@ -2406,9 +2406,10 @@ html:not([data-theme="light"]) .agent-site {
 }
 
 .plug-dash .agent-hero-wallet {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
+  background: var(--plug-green-dark);
+  border-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
 }
 
 .plug-dash .agent-hero-wallet-label {
@@ -2565,14 +2566,22 @@ html:not([data-theme="light"]) .agent-site {
 .stat-card,
 .panel-card,
 .agent-quick-card,
-.agent-hero-wallet,
-.agent-site .modal,
-.agent-site .dl-notify-panel {
+.agent-hero-wallet {
   border-color: var(--glass-border);
   background: var(--glass-bg);
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-backdrop-filter);
   -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background-image: var(--glass-sheen);
+}
+
+.agent-site .modal,
+.agent-site .dl-notify-panel {
+  border-color: var(--glass-border);
+  background: var(--modal-bg);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
   background-image: var(--glass-sheen);
 }
 
@@ -2602,14 +2611,14 @@ html:not([data-theme="light"]) .agent-site {
 .agent-site select,
 .agent-site textarea {
   border-color: var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+  background: var(--input-bg);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
   background-image: var(--glass-sheen);
 }
 
 .agent-site .agent-hero-wallet {
-  background: rgba(var(--accent-rgb), 0.14);
+  background: var(--glass-bg);
   background-image: var(--glass-sheen);
 }
 
