@@ -593,11 +593,27 @@ const DataLogsAPI = (() => {
     return typeof data === "string" ? JSON.parse(data) : data;
   }
 
-  async function upsertPackages(payloads) {
+  async function updatePackagePrices(payloads) {
     const list = Array.isArray(payloads) ? payloads : [];
     const results = [];
     for (const payload of list) {
-      results.push(await upsertPackage(payload));
+      const retailPrice = Number(payload.retail_price);
+      const agentPrice = Number(payload.agent_price);
+      if (!payload.id || !Number.isFinite(retailPrice) || !Number.isFinite(agentPrice)) {
+        throw new Error("Package price update requires an id and valid selling prices");
+      }
+      const { data, error } = await client
+        .from("packages")
+        .update({
+          retail_price: retailPrice,
+          agent_price: agentPrice,
+          active: payload.active !== false,
+        })
+        .eq("id", payload.id)
+        .select("id")
+        .single();
+      if (error) throw error;
+      results.push(data);
     }
     return results;
   }
@@ -920,7 +936,7 @@ const DataLogsAPI = (() => {
     fetchPackages,
     fetchDataPlugPackages,
     upsertPackage,
-    upsertPackages,
+    updatePackagePrices,
     deletePackage,
     getStoreByAgent,
     getStoreBySlug,

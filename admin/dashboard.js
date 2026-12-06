@@ -1299,18 +1299,12 @@
         }
         return {
           id: pkg.id,
-          network: pkg.network,
-          gb: pkg.gb,
-          size_gb_text: pkg.size_gb_text || null,
           retail_price: retail,
           agent_price: agent,
-          validity: pkg.validity || "Non expiry",
-          tag: pkg.tag || null,
-          sort_order: pkg.sortOrder ?? pkg.sort_order ?? Math.round(Number(pkg.gb) * 10),
           active: row.querySelector(`[data-toggle-package="${id}"]`)?.checked !== false,
         };
       });
-      await DataLogsAPI.upsertPackages(payloads);
+      await DataLogsAPI.updatePackagePrices(payloads);
       ok.hidden = false;
       ok.textContent = `Saved ${payloads.length} package price${payloads.length === 1 ? "" : "s"}.`;
       await refreshAll();
