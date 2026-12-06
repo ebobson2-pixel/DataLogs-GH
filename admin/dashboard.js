@@ -683,16 +683,54 @@
     return packagesCache.filter((p) => p.network === packageFilter);
   }
 
+  function packageProfitMarkup(cost, publicPrice, agentPrice) {
+    if (cost == null || !Number.isFinite(cost)) {
+      return `<span class="markup-profit is-zero">—</span>`;
+    }
+
+    const profitLine = (label, rawPrice) => {
+      if (rawPrice == null || String(rawPrice).trim() === "") {
+        return `<span class="markup-profit is-zero">${label}: —</span>`;
+      }
+      const price = Number(rawPrice);
+      if (!Number.isFinite(price)) {
+        return `<span class="markup-profit is-zero">${label}: —</span>`;
+      }
+      const profit = roundCedi(price - cost);
+      const state = profit > 0 ? "is-positive" : profit < 0 ? "is-low" : "is-zero";
+      const amount = profit > 0
+        ? `+${formatCedi(profit)}`
+        : profit < 0
+          ? `-${formatCedi(Math.abs(profit))}`
+          : formatCedi(0);
+      return `<span class="markup-profit ${state}">${label}: ${amount}</span>`;
+    };
+
+    return `<div class="package-profit-cell">${profitLine("Public", publicPrice)}${profitLine("Agent", agentPrice)}</div>`;
+  }
+
+  function updatePackageProfitCell(row) {
+    if (!row) return;
+    const id = row.getAttribute("data-package-row");
+    const pkg = packagesCache.find((item) => item.id === id);
+    const rawCost = pkg?.costPrice ?? pkg?.cost_price;
+    const cost = rawCost == null || rawCost === "" ? null : Number(rawCost);
+    const publicPrice = row.querySelector(`[data-pkg-retail="${id}"]`)?.value;
+    const agentPrice = row.querySelector(`[data-pkg-agent="${id}"]`)?.value;
+    const cell = row.querySelector("[data-package-profit]");
+    if (cell) cell.innerHTML = packageProfitMarkup(cost, publicPrice, agentPrice);
+  }
+
   function renderPackagesTable() {
     const body = document.getElementById("packages-body");
     if (!body) return;
     const list = filteredPackages();
     if (!packagesCache.length) {
-      body.innerHTML = `<tr><td colspan="8">No packages yet.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="9">No packages yet.</td></tr>`;
       return;
     }
     if (!list.length) {
-      body.innerHTML = `<tr><td colspan="8">No packages for this network filter.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="9">No packages for this network filter.</td></tr>`;
       return;
     }
     body.innerHTML = list
@@ -703,6 +741,7 @@
         const rawCost = p.costPrice ?? p.cost_price;
         const cost = rawCost == null || rawCost === "" ? null : Number(rawCost);
         const costLabel = Number.isFinite(cost) ? formatCedi(cost) : "—";
+        const profitMarkup = packageProfitMarkup(cost, retail, agent);
         const isActive = p.active !== false;
         const payload = JSON.stringify(p).replace(/'/g, "&#39;");
         return `
@@ -716,6 +755,7 @@
         <td>
           <input class="price-inline-input" type="number" min="0" step="0.01" data-pkg-agent="${p.id}" value="${agent}">
         </td>
+        <td data-package-profit>${profitMarkup}</td>
         <td>${p.validity || "Non expiry"}</td>
         <td>
           <label class="checkbox-inline">
@@ -739,7 +779,7 @@
     const usersBody = document.getElementById("users-body");
     if (usersBody) usersBody.innerHTML = `<div class="empty-state">${escapeHtml(text)}</div>`;
     const packagesBody = document.getElementById("packages-body");
-    if (packagesBody) packagesBody.innerHTML = `<tr><td colspan="8">${escapeHtml(text)}</td></tr>`;
+    if (packagesBody) packagesBody.innerHTML = `<tr><td colspan="9">${escapeHtml(text)}</td></tr>`;
     const ordersBody = document.getElementById("orders-body");
     if (ordersBody) ordersBody.innerHTML = `<tr><td colspan="13">${escapeHtml(text)}</td></tr>`;
     const storesBody = document.getElementById("stores-body");
@@ -1279,6 +1319,7 @@
         input.value = String(Math.max(0, roundCedi(base + base * percent / 100)).toFixed(2));
         savePackagePriceDraft(id, field, input.value);
       });
+      updatePackageProfitCell(row);
     });
     warn.hidden = false;
     const formatPercent = (value) => value == null ? "unchanged" : `${value > 0 ? "+" : ""}${value}%`;
@@ -1291,6 +1332,7 @@
     const id = input.dataset.pkgRetail || input.dataset.pkgAgent;
     const field = input.hasAttribute("data-pkg-retail") ? "retail" : "agent";
     savePackagePriceDraft(id, field, input.value);
+    updatePackageProfitCell(input.closest("[data-package-row]"));
   });
 
   document.getElementById("package-save-all")?.addEventListener("click", async () => {

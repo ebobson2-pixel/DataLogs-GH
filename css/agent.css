@@ -1700,6 +1700,19 @@
   white-space: nowrap;
 }
 
+.package-profit-cell {
+  display: grid;
+  gap: 4px;
+}
+
+.markup-profit.is-positive {
+  color: var(--success);
+}
+
+.markup-profit.is-zero {
+  color: var(--muted);
+}
+
 .markup-profit.is-low {
   color: #f87171;
 }
