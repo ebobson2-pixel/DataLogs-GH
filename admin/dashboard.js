@@ -297,17 +297,25 @@
     status.hidden = true;
 
     try {
-      const [catalogs, existing] = await Promise.all([
-        Promise.all(dataplugNetworks.map((network) => DataLogsAPI.fetchDataPlugPackages(network))),
+      const [catalog, existing] = await Promise.all([
+        DataLogsAPI.fetchDataPlugPackages(),
         DataLogsAPI.fetchPackages({ includeInactive: true, applyCustomPrices: false }),
       ]);
+      const catalogsByNetwork = new Map(dataplugNetworks.map((network) => [network, []]));
+      for (const item of catalog) {
+        const network = normalizeDataPlugNetwork(item.network);
+        if (!network || !catalogsByNetwork.has(network)) {
+          throw new Error("DataPlug returned a package with an unsupported network.");
+        }
+        catalogsByNetwork.get(network).push(item);
+      }
+
       const existingPackages = [...existing];
       const seenCatalogKeys = new Set();
       const matchedIds = new Set();
-      for (let networkIndex = 0; networkIndex < dataplugNetworks.length; networkIndex += 1) {
-        const network = dataplugNetworks[networkIndex];
+      for (const network of dataplugNetworks) {
         const matchByText = textBundleNetworks.has(network);
-        for (const item of catalogs[networkIndex]) {
+        for (const item of catalogsByNetwork.get(network)) {
           const itemNetwork = normalizeDataPlugNetwork(item.network || network);
           if (itemNetwork !== network) {
             throw new Error(`DataPlug returned an unsupported or mismatched network while syncing ${network}.`);

@@ -174,16 +174,16 @@ const DataLogsAPI = (() => {
       "telecel_special",
       "atbigtime",
     ];
-    if (!supportedNetworks.includes(network)) {
+    if (network && !supportedNetworks.includes(network)) {
       throw new Error(`Unsupported DataPlug network: ${network}`);
     }
 
     const { data, error } = await client.functions.invoke("fulfill-order", {
-      body: { action: "get-packages", network },
+      body: { action: "get-packages", ...(network ? { network } : {}) },
     });
     if (error) throw error;
     if (!data || data.ok === false || data.success === false) {
-      throw new Error(data?.message || `Could not fetch DataPlug packages for ${network}`);
+      throw new Error(data?.message || `Could not fetch DataPlug packages for ${network || "all networks"}`);
     }
 
     function findPackageRows(value) {
@@ -197,8 +197,11 @@ const DataLogsAPI = (() => {
     }
 
     const rows = findPackageRows(data.data) || findPackageRows(data.packages);
-    if (!rows) throw new Error(`DataPlug returned an unexpected package list for ${network}`);
-    return rows.map((row) => ({ ...row, network: row.network || network }));
+    if (!rows) throw new Error(`DataPlug returned an unexpected package list for ${network || "all networks"}`);
+    return rows.map((row) => ({
+      ...row,
+      ...(!row.network && network ? { network } : {}),
+    }));
   }
 
   async function upsertPackage(payload) {
