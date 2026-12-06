@@ -163,6 +163,44 @@ const DataLogsAPI = (() => {
     });
   }
 
+  async function fetchDataPlugPackages(network) {
+    const supportedNetworks = [
+      "mtn",
+      "airteltigo",
+      "telecel",
+      "mtn_express",
+      "mashup",
+      "mtn_special",
+      "telecel_special",
+      "atbigtime",
+    ];
+    if (!supportedNetworks.includes(network)) {
+      throw new Error(`Unsupported DataPlug network: ${network}`);
+    }
+
+    const { data, error } = await client.functions.invoke("fulfill-order", {
+      body: { action: "get-packages", network },
+    });
+    if (error) throw error;
+    if (!data || data.ok === false || data.success === false) {
+      throw new Error(data?.message || `Could not fetch DataPlug packages for ${network}`);
+    }
+
+    function findPackageRows(value) {
+      if (Array.isArray(value)) return value;
+      if (!value || typeof value !== "object") return null;
+      for (const key of ["packages", "data", "results"]) {
+        const rows = findPackageRows(value[key]);
+        if (rows) return rows;
+      }
+      return null;
+    }
+
+    const rows = findPackageRows(data.data) || findPackageRows(data.packages);
+    if (!rows) throw new Error(`DataPlug returned an unexpected package list for ${network}`);
+    return rows.map((row) => ({ ...row, network: row.network || network }));
+  }
+
   async function upsertPackage(payload) {
     const row = {
       network: payload.network,
@@ -175,6 +213,9 @@ const DataLogsAPI = (() => {
       active: payload.active !== false,
       sort_order: Number(payload.sort_order || 0),
     };
+    if (payload.cost_price !== undefined && payload.cost_price !== null && payload.cost_price !== "") {
+      row.cost_price = Number(payload.cost_price);
+    }
     if (payload.id) row.id = payload.id;
     const { data, error } = await client.from("packages").upsert(row).select().single();
     if (error) throw error;
@@ -874,6 +915,7 @@ const DataLogsAPI = (() => {
     signIn,
     signOut,
     fetchPackages,
+    fetchDataPlugPackages,
     upsertPackage,
     upsertPackages,
     deletePackage,

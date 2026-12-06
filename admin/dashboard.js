@@ -192,6 +192,123 @@
     if (activeInput) activeInput.checked = true;
   });
 
+  document.getElementById("packages-sync-dataplug")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const status = document.getElementById("packages-sync-status");
+    const networks = [
+      "mtn",
+      "airteltigo",
+      "telecel",
+      "mtn_express",
+      "mashup",
+      "mtn_special",
+      "telecel_special",
+      "atbigtime",
+    ];
+    let added = 0;
+    let updated = 0;
+    button.disabled = true;
+    button.textContent = "Syncing…";
+    status.hidden = true;
+
+    try {
+      const [catalogs, existing] = await Promise.all([
+        Promise.all(networks.map((network) => DataLogsAPI.fetchDataPlugPackages(network))),
+        DataLogsAPI.fetchPackages({ includeInactive: true, applyCustomPrices: false }),
+      ]);
+      const existingPackages = [...existing];
+      const seenCatalogKeys = new Set();
+      const matchedIds = new Set();
+      for (let networkIndex = 0; networkIndex < networks.length; networkIndex += 1) {
+        const network = networks[networkIndex];
+        for (const item of catalogs[networkIndex]) {
+          const itemNetwork = String(item.network || network).toLowerCase().trim();
+          if (itemNetwork !== network) {
+            throw new Error(`DataPlug returned a ${itemNetwork} package while syncing ${network}.`);
+          }
+          const sizeGb = Number(item.size_gb ?? item.gb);
+          const sizeGbText = String(item.size_gb_text || item.package_name || "").trim() || null;
+          const costPrice = Number(
+            item.cost_price ?? item.wholesale_price ?? item.wholesale ?? item.cost ?? item.price
+          );
+          if (!Number.isFinite(sizeGb) || sizeGb <= 0) {
+            throw new Error(`DataPlug returned an invalid size for a ${network} package.`);
+          }
+          if (!Number.isFinite(costPrice) || costPrice < 0) {
+            throw new Error(`DataPlug returned an invalid cost for a ${network} package.`);
+          }
+
+          const catalogKey = `${network}|${sizeGbText ? sizeGbText.toLowerCase() : sizeGb}`;
+          if (seenCatalogKeys.has(catalogKey)) continue;
+          seenCatalogKeys.add(catalogKey);
+
+          let match = sizeGbText
+            ? existingPackages.find((pkg) =>
+              pkg.network === network &&
+              String(pkg.size_gb_text || "").trim().toLowerCase() === sizeGbText.toLowerCase() &&
+              !matchedIds.has(pkg.id)
+            )
+            : existingPackages.find((pkg) =>
+              pkg.network === network &&
+              Math.abs(Number(pkg.gb) - sizeGb) < 0.00001 &&
+              !matchedIds.has(pkg.id)
+            );
+          if (!match && sizeGbText) {
+            const unlabeledMatches = existingPackages.filter((pkg) =>
+              pkg.network === network &&
+              !String(pkg.size_gb_text || "").trim() &&
+              Math.abs(Number(pkg.gb) - sizeGb) < 0.00001 &&
+              !matchedIds.has(pkg.id)
+            );
+            if (unlabeledMatches.length === 1) match = unlabeledMatches[0];
+          }
+
+          if (match) {
+            await DataLogsAPI.upsertPackage({
+              id: match.id,
+              network,
+              gb: sizeGb,
+              size_gb_text: sizeGbText,
+              cost_price: costPrice,
+              retail_price: match.retail ?? match.price,
+              agent_price: match.defaultAgentPrice ?? match.agentPrice,
+              validity: match.validity || "Non expiry",
+              tag: match.tag || null,
+              sort_order: match.sortOrder ?? match.sort_order ?? Math.round(sizeGb * 10),
+              active: match.active !== false,
+            });
+            matchedIds.add(match.id);
+            updated += 1;
+          } else {
+            await DataLogsAPI.upsertPackage({
+              network,
+              gb: sizeGb,
+              size_gb_text: sizeGbText,
+              cost_price: costPrice,
+              retail_price: costPrice,
+              agent_price: costPrice,
+              validity: "Non expiry",
+              tag: null,
+              sort_order: Math.round(sizeGb * 10),
+              active: false,
+            });
+            added += 1;
+          }
+        }
+      }
+
+      await refreshAll();
+      status.hidden = false;
+      status.textContent = `DataPlug sync complete: ${added} package${added === 1 ? "" : "s"} added, ${updated} updated.`;
+    } catch (err) {
+      status.hidden = false;
+      status.textContent = `DataPlug sync stopped after ${added} added and ${updated} updated: ${err.message || "Unknown error"}`;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Sync from DataPlug";
+    }
+  });
+
   async function loadSettingsForm() {
     try {
       const settings = await DataLogsAPI.getSiteSettings();

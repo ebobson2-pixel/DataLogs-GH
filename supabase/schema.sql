@@ -17,6 +17,7 @@ create table if not exists public.packages (
     check (network in ('mtn', 'airteltigo', 'telecel', 'mtn_express', 'mashup', 'mtn_special', 'telecel_special', 'atbigtime')),
   gb numeric(10,2) not null check (gb > 0),
   size_gb_text text,
+  cost_price numeric(10,2) not null default 0 check (cost_price >= 0),
   retail_price numeric(10,2) not null check (retail_price >= 0),
   agent_price numeric(10,2) not null check (agent_price >= 0),
   validity text not null default '30 days',
