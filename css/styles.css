@@ -2721,3 +2721,63 @@ textarea {
     background: rgba(12, 22, 32, 0.28);
   }
 }
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) {
+  color: #15212b;
+  background: rgba(255, 255, 255, 0.94);
+  background-image: none;
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 70px rgba(8, 24, 36, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form)::before {
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.1), transparent 70%);
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) .modal-top .pill {
+  color: #15212b;
+  background: rgba(var(--accent-rgb), 0.1);
+  border: 1px solid rgba(var(--accent-rgb), 0.32);
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) h3,
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) label,
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) .save-ben-check {
+  color: #15212b;
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) .hint {
+  color: #405461;
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) .close-btn {
+  color: #334b58;
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) .recipient-mode-btn {
+  color: #15212b;
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(26, 48, 61, 0.28);
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) .recipient-mode-btn.active {
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.62);
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) #recipient,
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) #ben-label {
+  color: #15212b;
+  background: rgba(255, 255, 255, 0.98);
+  background-image: none;
+  border: 1px solid rgba(26, 48, 61, 0.42);
+  box-shadow: inset 0 1px 2px rgba(8, 24, 36, 0.08);
+}
+
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) #recipient::placeholder,
+html[data-theme="light"] body.package-browser-page #checkout-modal .modal.pay-popup:has(#number-form) #ben-label::placeholder {
+  color: #5c6b75;
+  opacity: 1;
+}
