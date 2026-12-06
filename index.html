@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css?v=28">
-  <link rel="stylesheet" href="css/home.css?v=21">
+  <link rel="stylesheet" href="css/home.css?v=22">
   <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 </head>
 <body data-page="home" class="home-page">
@@ -408,6 +408,59 @@
       </div>
     </section>
   </main>
+  <dialog class="home-walkthrough" id="home-walkthrough" aria-labelledby="home-walkthrough-title">
+    <div class="home-walkthrough-header">
+      <div class="home-walkthrough-heading">
+        <span class="home-walkthrough-info" aria-hidden="true">i</span>
+        <div>
+          <p class="home-walkthrough-kicker">How it works</p>
+          <h2 id="home-walkthrough-title">How DataLogs GH Works</h2>
+        </div>
+      </div>
+      <button class="home-walkthrough-skip" id="home-walkthrough-skip" type="button">Skip</button>
+    </div>
+    <div class="home-walkthrough-progress">
+      <span id="home-walkthrough-count">Step 1 of 4</span>
+      <div class="home-walkthrough-dots" aria-hidden="true">
+        <span class="is-active"></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+    <div class="home-walkthrough-steps" aria-live="polite">
+      <section class="home-walkthrough-step" data-walkthrough-step>
+        <span class="home-walkthrough-number" aria-hidden="true">01</span>
+        <h3>Pick Your Network &amp; Bundle</h3>
+        <p>Choose MTN, MTN Express, AirtelTigo, Telecel, or a special bundle from Quick Buy or Buy Data.</p>
+      </section>
+      <section class="home-walkthrough-step" data-walkthrough-step hidden>
+        <span class="home-walkthrough-number" aria-hidden="true">02</span>
+        <h3>Enter Recipient &amp; Pay Securely</h3>
+        <p>Enter the phone number receiving the data, then pay in seconds with Mobile Money (MoMo) or card.</p>
+      </section>
+      <section class="home-walkthrough-step" data-walkthrough-step hidden>
+        <span class="home-walkthrough-number" aria-hidden="true">03</span>
+        <h3>Fast Automated Delivery &amp; Tracking</h3>
+        <p>Your bundle is dispatched automatically in minutes. Check its live status anytime with Track order.</p>
+      </section>
+      <section class="home-walkthrough-step" data-walkthrough-step hidden>
+        <span class="home-walkthrough-number" aria-hidden="true">04</span>
+        <h3>Earn as an Agent <span>(Optional)</span></h3>
+        <p>Sign up for an Agent account to unlock discounted wholesale bundle rates for reselling.</p>
+      </section>
+    </div>
+    <div class="home-walkthrough-footer">
+      <label class="home-walkthrough-hide">
+        <input id="home-walkthrough-hide" type="checkbox">
+        <span>Don't show again</span>
+      </label>
+      <div class="home-walkthrough-controls">
+        <button class="home-walkthrough-back" id="home-walkthrough-back" type="button" hidden>Back</button>
+        <button class="home-walkthrough-next" id="home-walkthrough-next" type="button">Next</button>
+      </div>
+    </div>
+  </dialog>
   <div id="site-footer"></div>
   <div id="checkout-root"></div>
   <div id="whatsapp-fab-root">
@@ -427,6 +480,6 @@
   <script src="js/app.js?v=8"></script>
   <script src="js/paystack.js?v=1"></script>
   <script src="js/checkout.js?v=11"></script>
-  <script src="js/home.js?v=8"></script>
+  <script src="js/home.js?v=9"></script>
 </body>
 </html>

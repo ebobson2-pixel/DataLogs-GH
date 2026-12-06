@@ -985,3 +985,314 @@ html[data-theme="light"] .home-network-tag--airteltigo {
     pointer-events: none !important;
   }
 }
+
+.home-walkthrough {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(760px, calc(100dvh - 32px));
+  margin: auto;
+  padding: 26px;
+  overflow: auto;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--modal-bg);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-shadow), 0 24px 70px rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  backdrop-filter: var(--control-backdrop-filter);
+  -webkit-backdrop-filter: var(--control-backdrop-filter);
+}
+
+.home-walkthrough[open] {
+  animation: home-walkthrough-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-walkthrough::backdrop {
+  background: rgba(2, 8, 12, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.home-walkthrough-header,
+.home-walkthrough-heading,
+.home-walkthrough-progress,
+.home-walkthrough-footer,
+.home-walkthrough-controls {
+  display: flex;
+  align-items: center;
+}
+
+.home-walkthrough-header,
+.home-walkthrough-footer {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.home-walkthrough-heading {
+  gap: 12px;
+}
+
+.home-walkthrough-info,
+.home-walkthrough-number {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
+  background: rgba(var(--accent-rgb), 0.13);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.home-walkthrough-info {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-style: italic;
+}
+
+.home-walkthrough-kicker {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-walkthrough-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.home-walkthrough-skip,
+.home-walkthrough-back {
+  padding: 8px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 11px;
+  background: var(--glass-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-walkthrough-progress {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--glass-border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.home-walkthrough-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-walkthrough-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(var(--accent-rgb), 0.24);
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.home-walkthrough-dots span.is-active {
+  width: 22px;
+  background: var(--accent);
+}
+
+.home-walkthrough-steps {
+  min-height: 206px;
+  padding: 22px 0 20px;
+}
+
+.home-walkthrough-step[hidden] {
+  display: none;
+}
+
+.home-walkthrough-number {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  font-size: 1.1rem;
+}
+
+.home-walkthrough-step h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3.5vw, 1.7rem);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.home-walkthrough-step h3 span {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.home-walkthrough-step p {
+  max-width: 44ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.home-walkthrough-footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.home-walkthrough-hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-walkthrough-hide input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  background: var(--glass-bg);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  accent-color: var(--accent);
+}
+
+.home-walkthrough-controls {
+  gap: 8px;
+}
+
+.home-walkthrough-next {
+  min-width: 100px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+
+html[data-theme="light"] .home-walkthrough-next {
+  color: var(--text);
+}
+
+html[data-theme="light"][data-accent="lime"] .home-walkthrough-next,
+html[data-theme="light"][data-accent="violet"] .home-walkthrough-next,
+html[data-theme="light"][data-accent="coral"] .home-walkthrough-next,
+html[data-theme="light"][data-accent="orange"] .home-walkthrough-next,
+html[data-theme="light"][data-accent="mint"] .home-walkthrough-next,
+html[data-theme="light"][data-accent="sky"] .home-walkthrough-next,
+html[data-theme="light"][data-accent="beige"] .home-walkthrough-next {
+  color: #fff;
+}
+
+html[data-theme="light"][data-accent="beige"] .home-walkthrough-next {
+  border-color: #806949;
+  background: #806949;
+}
+
+.home-walkthrough-next:hover {
+  transform: translateY(-1px);
+}
+
+.home-walkthrough button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@keyframes home-walkthrough-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+  .home-walkthrough {
+    padding: 20px;
+    border-radius: 21px;
+  }
+
+  .home-walkthrough-steps {
+    min-height: 226px;
+  }
+
+  .home-walkthrough-footer {
+    align-items: flex-end;
+  }
+
+  .home-walkthrough-hide {
+    max-width: 132px;
+    align-items: flex-start;
+  }
+
+  .home-walkthrough-controls {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .home-walkthrough-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .home-walkthrough-heading > div {
+    min-width: 0;
+  }
+
+  .home-walkthrough-skip {
+    align-self: flex-end;
+  }
+
+  .home-walkthrough-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .home-walkthrough-hide {
+    max-width: none;
+    align-items: center;
+  }
+
+  .home-walkthrough-controls {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-walkthrough[open] {
+    animation: none;
+  }
+
+  .home-walkthrough-dots span,
+  .home-walkthrough-next {
+    transition: none;
+  }
+}

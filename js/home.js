@@ -106,6 +106,88 @@
     }
   }
 
+  const walkthrough = document.getElementById("home-walkthrough");
+  if (walkthrough?.showModal) {
+    const walkthroughSteps = [...walkthrough.querySelectorAll("[data-walkthrough-step]")];
+    const walkthroughDots = [...walkthrough.querySelectorAll(".home-walkthrough-dots span")];
+    const walkthroughCount = document.getElementById("home-walkthrough-count");
+    const walkthroughBack = document.getElementById("home-walkthrough-back");
+    const walkthroughNext = document.getElementById("home-walkthrough-next");
+    const walkthroughSkip = document.getElementById("home-walkthrough-skip");
+    const hideWalkthrough = document.getElementById("home-walkthrough-hide");
+    const walkthroughKey = "datalogs_hide_walkthrough";
+    let walkthroughStep = 0;
+
+    function shouldHideWalkthrough() {
+      try {
+        return window.localStorage.getItem(walkthroughKey) === "true";
+      } catch (error) {
+        console.error("Could not read the walkthrough preference.", error);
+        return false;
+      }
+    }
+
+    function saveWalkthroughPreference() {
+      try {
+        if (hideWalkthrough.checked) {
+          window.localStorage.setItem(walkthroughKey, "true");
+        } else {
+          window.localStorage.removeItem(walkthroughKey);
+        }
+      } catch (error) {
+        console.error("Could not save the walkthrough preference.", error);
+      }
+    }
+
+    function renderWalkthroughStep() {
+      walkthroughSteps.forEach((step, index) => {
+        step.hidden = index !== walkthroughStep;
+      });
+      walkthroughDots.forEach((dot, index) => {
+        dot.classList.toggle("is-active", index === walkthroughStep);
+      });
+      walkthroughCount.textContent = `Step ${walkthroughStep + 1} of ${walkthroughSteps.length}`;
+      walkthroughBack.hidden = walkthroughStep === 0;
+      walkthroughNext.textContent =
+        walkthroughStep === walkthroughSteps.length - 1 ? "Get Started" : "Next";
+    }
+
+    function openWalkthrough() {
+      if (walkthrough.open) return;
+      walkthroughStep = 0;
+      hideWalkthrough.checked = shouldHideWalkthrough();
+      renderWalkthroughStep();
+      walkthrough.showModal();
+    }
+
+    walkthroughSkip.addEventListener("click", () => walkthrough.close());
+    walkthroughBack.addEventListener("click", () => {
+      if (walkthroughStep === 0) return;
+      walkthroughStep -= 1;
+      renderWalkthroughStep();
+    });
+    walkthroughNext.addEventListener("click", () => {
+      if (walkthroughStep < walkthroughSteps.length - 1) {
+        walkthroughStep += 1;
+        renderWalkthroughStep();
+      } else {
+        walkthrough.close();
+      }
+    });
+    walkthrough.addEventListener("close", saveWalkthroughPreference);
+    document.getElementById("site-header")?.addEventListener("click", (event) => {
+      const target = event.target;
+      const link = target instanceof Element ? target.closest('#primary-nav a[data-nav="how"]') : null;
+      if (!link) return;
+      event.preventDefault();
+      openWalkthrough();
+    });
+
+    window.setTimeout(() => {
+      if (!shouldHideWalkthrough()) openWalkthrough();
+    }, 600);
+  }
+
   const nodes = document.querySelectorAll(
     ".home-tools .reveal, .home-networks .reveal, .home-about .reveal, .home-buy-data .reveal, .home-features .reveal, .home-how .reveal, .home-guide .reveal, .home-expect .reveal, .home-why .reveal, .home-faq .reveal, .home-cta-section .reveal, .home-buy-again .reveal"
   );
