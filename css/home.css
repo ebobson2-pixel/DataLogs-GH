@@ -4,7 +4,7 @@
 }
 
 .home-page #whatsapp-fab-root {
-  z-index: 9999;
+  z-index: 80;
 }
 
 .home-hero {
@@ -681,5 +681,37 @@ html[data-theme="light"] .home-hero::before {
 @media (max-width: 560px) {
   .why-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.home-tool-card,
+.home-feature-card,
+.home-guide-card,
+.home-expect-card,
+.home-step,
+.why-card,
+.home-about-inner,
+.home-faq-item,
+.home-teaser-card,
+.home-cta {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}
+
+.home-cta {
+  background:
+    linear-gradient(120deg, rgba(var(--accent-rgb), 0.12), transparent 58%),
+    var(--glass-bg);
+}
+
+@media (max-width: 560px) {
+  .home-page #whatsapp-fab-root.is-heading-obscured,
+  .home-page #order-tracker-root.is-heading-obscured {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none !important;
   }
 }

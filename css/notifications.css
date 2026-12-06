@@ -315,3 +315,15 @@
     font-size: 0.9rem;
   }
 }
+
+.dl-notify-bell,
+.dl-notify-panel,
+.dl-notify-close,
+.dl-notify-chip:not(.active),
+.dl-notify-item-ico {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}

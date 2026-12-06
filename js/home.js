@@ -20,6 +20,36 @@
     nodes.forEach((el) => el.classList.add("in-view"));
   }
 
+  const floatingWidgets = [
+    document.getElementById("whatsapp-fab-root"),
+    document.getElementById("order-tracker-root"),
+  ].filter(Boolean);
+  const quickToolsHeading = document.querySelector("#quick-tools h2");
+  if (floatingWidgets.length && quickToolsHeading) {
+    const updateFloatingWidgetClearance = () => {
+      const mobile = window.matchMedia("(max-width: 560px)").matches;
+      const headingRect = quickToolsHeading.getBoundingClientRect();
+      floatingWidgets.forEach((widget) => {
+        const widgetRect = widget.getBoundingClientRect();
+        const overlaps =
+          widgetRect.left < headingRect.right &&
+          widgetRect.right > headingRect.left &&
+          widgetRect.top < headingRect.bottom &&
+          widgetRect.bottom > headingRect.top;
+        widget.classList.toggle("is-heading-obscured", mobile && overlaps);
+      });
+    };
+
+    window.addEventListener("scroll", updateFloatingWidgetClearance, { passive: true });
+    window.addEventListener("resize", updateFloatingWidgetClearance, { passive: true });
+    updateFloatingWidgetClearance();
+    if ("ResizeObserver" in window) {
+      const headingResizeObserver = new ResizeObserver(updateFloatingWidgetClearance);
+      headingResizeObserver.observe(quickToolsHeading);
+      floatingWidgets.forEach((widget) => headingResizeObserver.observe(widget));
+    }
+  }
+
   document.getElementById("home-track-btn")?.addEventListener("click", () => {
     window.DataLogsTrack?.open?.();
   });

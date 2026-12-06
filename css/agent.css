@@ -1998,17 +1998,17 @@
 
 /* ========== DataPlug-style agent theme (dataplug.store inspired) ========== */
 .agent-site {
-  --plug-green: #059669;
-  --plug-green-dark: #047857;
-  --plug-green-deep: #065f46;
-  --plug-green-soft: #d1fae5;
-  --plug-green-glow: rgba(5, 150, 105, 0.22);
+  --plug-green: var(--accent);
+  --plug-green-dark: var(--accent-deep);
+  --plug-green-deep: var(--accent-deep);
+  --plug-green-soft: rgba(var(--accent-rgb), 0.12);
+  --plug-green-glow: rgba(var(--accent-rgb), 0.28);
   --plug-bg: #f1f5f9;
-  --plug-surface: #ffffff;
+  --plug-surface: var(--glass-bg);
   --plug-text: #0f172a;
   --plug-muted: #64748b;
-  --plug-line: #e2e8f0;
-  --plug-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+  --plug-line: var(--glass-border);
+  --plug-shadow: var(--glass-shadow);
   --font-body: "DM Sans", "Outfit", sans-serif;
   --font-display: "Plus Jakarta Sans", "Syne", sans-serif;
   --bg: var(--plug-bg);
@@ -2021,18 +2021,18 @@
   --yellow: var(--plug-green);
   --yellow-soft: var(--plug-green-soft);
   --yellow-glow: var(--plug-green-glow);
-  --on-accent: #ffffff;
-  --accent-rgb: 5, 150, 105;
-  --header-bg: rgba(255, 255, 255, 0.94);
-  --input-bg: #f8fafc;
-  --modal-bg: #ffffff;
+  --header-bg: var(--glass-bg);
+  --input-bg: var(--glass-bg);
+  --modal-bg: var(--glass-bg);
   --shadow: var(--plug-shadow);
   --card-grad: var(--plug-surface);
   --success: #059669;
 }
 
-.agent-site [data-theme-tools] {
-  display: none;
+html:not([data-theme="light"]) .agent-site {
+  --plug-bg: #0b0b0b;
+  --plug-text: #f2f8fb;
+  --plug-muted: #94a8b3;
 }
 
 /* — Auth — */
@@ -2062,7 +2062,7 @@
 
 .plug-auth-showcase {
   padding: 48px;
-  background: linear-gradient(155deg, var(--plug-green-deep) 0%, var(--plug-green) 48%, #10b981 100%);
+  background: linear-gradient(155deg, var(--plug-green-deep) 0%, var(--plug-green) 48%, var(--plug-green-dark) 100%);
   color: #ecfdf5;
   display: flex;
   align-items: center;
@@ -2366,7 +2366,7 @@
 
 .plug-dash .side-link.active {
   background: var(--plug-green);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .plug-dash .collapse-btn,
@@ -2555,4 +2555,56 @@
   .plug-dash .dash-sidebar .side-nav .side-link:not(.active) {
     /* sidebar still available via hamburger */
   }
+}
+
+.auth-card-glass,
+.plug-auth-card,
+.dash-sidebar,
+.dash-topbar,
+.plug-mobile-nav,
+.stat-card,
+.panel-card,
+.agent-quick-card,
+.agent-hero-wallet,
+.agent-site .modal,
+.agent-site .dl-notify-panel {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}
+
+.dash-scrim {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.plug-dash .dash-sidebar,
+.plug-dash .dash-topbar,
+.plug-dash .panel-card,
+.plug-dash .stat-card,
+.plug-dash .agent-quick-card {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+}
+
+.plug-dash .side-link.active {
+  background: var(--plug-green-soft);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  color: var(--accent);
+}
+
+.agent-site input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+.agent-site select,
+.agent-site textarea {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}
+
+.agent-site .agent-hero-wallet {
+  background: rgba(var(--accent-rgb), 0.14);
 }

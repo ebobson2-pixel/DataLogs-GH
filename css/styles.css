@@ -18,11 +18,15 @@
   --success: #7dff9a;
   --radius: 18px;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  --header-bg: rgba(11, 11, 11, 0.82);
-  --card-grad: linear-gradient(180deg, #1a1a1a 0%, #121212 100%);
-  --input-bg: #101010;
-  --modal-bg: #141414;
-  --nav-mobile-bg: linear-gradient(180deg, #151515 0%, #101010 100%);
+  --glass-bg: rgba(18, 22, 27, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 20px 56px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-backdrop-filter: blur(16px) saturate(140%);
+  --header-bg: var(--glass-bg);
+  --card-grad: var(--glass-bg);
+  --input-bg: var(--glass-bg);
+  --modal-bg: var(--glass-bg);
+  --nav-mobile-bg: var(--glass-bg);
   --nav-link: #f2f2f2;
   --on-accent: #0b0b0b;
   --font-display: "Syne", sans-serif;
@@ -44,11 +48,14 @@ html[data-theme="light"] {
   --danger: #dc2626;
   --success: #15803d;
   --shadow: 0 16px 40px rgba(16, 40, 50, 0.1);
-  --header-bg: rgba(243, 248, 251, 0.9);
-  --card-grad: linear-gradient(180deg, #ffffff 0%, #f4f9fb 100%);
-  --input-bg: #ffffff;
-  --modal-bg: #ffffff;
-  --nav-mobile-bg: linear-gradient(180deg, #ffffff 0%, #eef6f8 100%);
+  --glass-bg: rgba(255, 255, 255, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.86);
+  --glass-shadow: 0 18px 48px rgba(16, 40, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --header-bg: var(--glass-bg);
+  --card-grad: var(--glass-bg);
+  --input-bg: var(--glass-bg);
+  --modal-bg: var(--glass-bg);
+  --nav-mobile-bg: var(--glass-bg);
   --nav-link: #102027;
   color-scheme: light;
 }
@@ -248,7 +255,8 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 40;
-  backdrop-filter: blur(16px);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
   background: var(--header-bg);
   border-bottom: 1px solid var(--line);
 }
@@ -335,6 +343,8 @@ html[data-theme="light"][data-accent="gold"] .logo-mark svg circle {
   padding: 8px 14px;
   border-radius: 999px;
   color: var(--nav-link);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   font-weight: 500;
   transition: 0.2s ease;
   white-space: nowrap;
@@ -352,6 +362,9 @@ html[data-theme="light"][data-accent="gold"] .logo-mark svg circle {
 
 .nav-links a.btn-primary {
   color: var(--on-accent);
+  background: var(--yellow);
+  border-color: var(--yellow);
+  box-shadow: 0 8px 24px var(--yellow-glow);
 }
 
 .menu-toggle {
@@ -419,7 +432,7 @@ html[data-theme="light"][data-accent="gold"] .logo-mark svg circle {
   height: 42px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: transparent;
+  background: var(--glass-bg);
   color: var(--yellow);
   cursor: pointer;
   display: grid;
@@ -474,10 +487,12 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
   grid-template-columns: repeat(4, 32px);
   gap: 10px;
   padding: 12px;
-  background: var(--modal-bg);
-  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   border-radius: 16px;
   box-shadow: var(--shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
 .accent-swatches[hidden] {
@@ -525,9 +540,12 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
 }
 
 .btn-ghost {
-  background: transparent;
+  background: var(--glass-bg);
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
 .btn-dark {
@@ -719,11 +737,13 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
 }
 
 .card {
-  background: var(--card-grad);
-  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   padding: 22px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
   color: var(--text);
 }
 
@@ -973,12 +993,14 @@ input,
 select,
 textarea {
   width: 100%;
-  background: var(--input-bg);
-  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   color: var(--text);
   border-radius: 12px;
   padding: 12px 14px;
   outline: none;
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
 input:focus,
@@ -1105,11 +1127,13 @@ textarea:focus {
   max-height: min(92dvh, 760px);
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--modal-bg);
-  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   border-radius: 24px;
   padding: 22px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(var(--accent-rgb), 0.12);
+  box-shadow: var(--glass-shadow), 0 0 0 1px rgba(var(--accent-rgb), 0.12);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
   transform: translateY(32px) scale(0.92);
   opacity: 0;
   transition: transform 0.45s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.28s ease;
@@ -1639,11 +1663,14 @@ body.pay-open {
     width: 100%;
     max-height: min(78vh, 560px);
     overflow-y: auto;
-    background: var(--nav-mobile-bg);
-    border-bottom: 1px solid var(--line);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-top: 0;
     border-radius: 0 0 24px 24px;
     padding: 18px 20px 24px;
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: var(--glass-backdrop-filter);
+    -webkit-backdrop-filter: var(--glass-backdrop-filter);
     transform: translateY(-12px);
     opacity: 0;
     pointer-events: none;
@@ -1669,8 +1696,8 @@ body.pay-open {
     font-size: 1.12rem;
     font-weight: 600;
     color: var(--nav-link);
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid transparent;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
   }
 
   .nav-links a:hover,
@@ -1689,16 +1716,14 @@ body.pay-open {
     color: var(--on-accent);
   }
 
-  html[data-theme="light"] .nav-links a {
-    background: rgba(16, 32, 39, 0.04);
-  }
-
   .nav-scrim {
     position: fixed;
     inset: 0;
     top: 76px;
     z-index: 45;
     background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease;
@@ -1776,14 +1801,16 @@ body.pay-open {
 }
 
 .track-fab {
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 999px;
   padding: 14px 18px;
-  background: var(--yellow);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.92), rgba(var(--accent-rgb), 0.72));
   color: var(--on-accent);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 12px 30px var(--yellow-glow);
+  box-shadow: 0 14px 32px var(--yellow-glow), var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
 .track-panel {
@@ -1791,11 +1818,13 @@ body.pay-open {
   right: 0;
   bottom: 64px;
   width: min(420px, calc(100vw - 28px));
-  background: var(--modal-bg);
-  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   border-radius: 18px;
   padding: 16px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
   color: var(--text);
 }
 
@@ -1881,10 +1910,12 @@ body.pay-open {
 }
 
 .track-card {
-  background: var(--input-bg);
-  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   border-radius: 16px;
   padding: 14px;
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
 .track-card p {
@@ -2134,7 +2165,7 @@ body.pay-open {
   bottom: max(16px, env(safe-area-inset-bottom)) !important;
   right: auto !important;
   top: auto !important;
-  z-index: 9999 !important;
+  z-index: 80 !important;
   pointer-events: auto !important;
 }
 
@@ -2144,10 +2175,13 @@ body.pay-open {
   width: 58px;
   height: 58px;
   border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.72);
   background: #25d366;
   color: #fff !important;
   text-decoration: none !important;
-  box-shadow: 0 10px 28px rgba(37, 211, 102, 0.5);
+  box-shadow: 0 12px 30px rgba(37, 211, 102, 0.34), var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
 }
 
 .wa-fab svg {
@@ -2496,4 +2530,55 @@ body.pay-open {
 
 .is-inactive-row {
   opacity: 0.55;
+}
+
+/* Theme-aware glass surfaces shared by storefront, account, and admin pages. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+select,
+textarea,
+.pay-method,
+.pay-net,
+.pay-choice-card,
+.pay-sheet-card,
+.recipient-mode-btn,
+.ben-chip {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}
+
+.btn-outline {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}
+
+.filter-btn:not(.active),
+.recipient-mode-btn,
+.ben-chip {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+}
+
+.package-card {
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-backdrop-filter);
+  -webkit-backdrop-filter: var(--glass-backdrop-filter);
+}
+
+.package-card--mtn {
+  background: rgba(255, 225, 53, 0.88);
+}
+
+.package-card--airteltigo {
+  background: rgba(31, 111, 255, 0.82);
+}
+
+.package-card--telecel {
+  background: rgba(225, 29, 46, 0.82);
 }
