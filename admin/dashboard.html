@@ -150,7 +150,7 @@
             <h3>All packages</h3>
             <div class="markup-toolbar">
               <div class="filters" id="package-filters">
-                <button class="filter-btn" type="button" data-pkgfilter="all">All</button>
+                <button class="filter-btn" type="button" data-pkgfilter="all">All Networks</button>
                 <button class="filter-btn active" type="button" data-pkgfilter="mtn">MTN</button>
                 <button class="filter-btn" type="button" data-pkgfilter="airteltigo">AirtelTigo</button>
                 <button class="filter-btn" type="button" data-pkgfilter="telecel">Telecel</button>
@@ -161,18 +161,21 @@
                 <button class="filter-btn" type="button" data-pkgfilter="atbigtime">AT BigTime</button>
               </div>
               <div class="markup-inline">
-                <span>Markup:</span>
-                <input id="markup-percent" type="text" inputmode="decimal" placeholder="+10" autocomplete="off">
+                <span>Public</span>
+                <input id="markup-public-percent" type="text" inputmode="decimal" placeholder="+10" autocomplete="off" aria-label="Public markup percentage">
                 <span>%</span>
-                <button class="markup-apply" type="button" id="markup-apply">Apply</button>
+                <span>Agent</span>
+                <input id="markup-agent-percent" type="text" inputmode="decimal" placeholder="+5" autocomplete="off" aria-label="Agent markup percentage">
+                <span>%</span>
+                <button class="markup-apply" type="button" id="markup-apply">Apply Markup</button>
               </div>
             </div>
             <div class="markup-info">
               <p class="markup-info-title">USE Markup if you feel lazy and do not want to edit each GB price one by one</p>
               <p class="markup-info-sub">Markup Explanation (Remember to click save after applying markup)</p>
-              <p id="markup-info-copy">Markup changes Public and Agent prices using DataPlug cost when available, or the current price otherwise. After applying, click Save Prices. Markup only affects the currently selected network (MTN).</p>
+              <p id="markup-info-copy">Markup uses DataPlug cost when available, or the current price otherwise. Leave a percentage blank to keep that price unchanged. Applied prices are a preview until you click Save Prices.</p>
             </div>
-            <p class="markup-formula-line">Formula: Base Price + (Base Price × %). Pick a network first — All is view-only.</p>
+            <p class="markup-formula-line">Applied prices stay in the table until saved. Select All Networks or one network, then check Available for packages you want live before clicking Save Prices.</p>
             <p class="markup-warn" id="markup-warn" hidden></p>
             <p class="error" id="package-bulk-error" hidden></p>
             <p class="hint" id="package-bulk-ok" hidden style="color:var(--success)"></p>

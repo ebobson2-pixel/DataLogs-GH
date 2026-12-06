@@ -40,6 +40,7 @@
   let ordersCache = [];
   let usersCache = [];
   let packagesCache = [];
+  const packagePriceDrafts = new Map();
   let storesCache = [];
   let selectedUserId = null;
 
@@ -696,8 +697,9 @@
     }
     body.innerHTML = list
       .map((p) => {
-        const agent = Number(p.defaultAgentPrice ?? p.agentPrice);
-        const retail = Number(p.retail);
+        const draft = packagePriceDrafts.get(p.id);
+        const agent = draft?.agent ?? Number(p.defaultAgentPrice ?? p.agentPrice);
+        const retail = draft?.retail ?? Number(p.retail);
         const rawCost = p.costPrice ?? p.cost_price;
         const cost = rawCost == null || rawCost === "" ? null : Number(rawCost);
         const costLabel = Number.isFinite(cost) ? formatCedi(cost) : "—";
@@ -1194,8 +1196,6 @@
     document.querySelectorAll("#package-filters .filter-btn").forEach((el) => {
       el.classList.toggle("active", el === btn);
     });
-    const percent = document.getElementById("markup-percent");
-    if (percent) percent.value = "";
     const warn = document.getElementById("markup-warn");
     if (warn) warn.hidden = true;
     const error = document.getElementById("package-bulk-error");
@@ -1213,18 +1213,25 @@
   function updateAdminMarkupCopy() {
     const el = document.getElementById("markup-info-copy");
     if (!el) return;
-    const name = packageFilter === "all" ? "All" : NETWORKS[packageFilter]?.name || packageFilter;
-    el.innerHTML = "Markup changes Public and Agent prices using DataPlug cost when available, or each current price otherwise. After applying, click Save Prices. Markup only affects the currently selected network (" + name + ").";
+    const name = packageFilter === "all" ? "All Networks" : NETWORKS[packageFilter]?.name || packageFilter;
+    el.textContent = `Markup uses DataPlug cost when available, or the current price otherwise. Leave a percentage blank to keep that price unchanged. Target: ${name}. Applied prices are a preview until you click Save Prices.`;
   }
+  updateAdminMarkupCopy();
 
-  function markupPercentValue() {
-    const raw = String(document.getElementById("markup-percent")?.value || "")
+  function markupPercentValue(id) {
+    const raw = String(document.getElementById(id)?.value || "")
       .replace("%", "")
       .replace(/\s/g, "")
       .trim();
-    if (raw === "" || raw === "+" || raw === "-") return null;
+    if (raw === "") return null;
     const value = Number(raw);
-    return Number.isFinite(value) ? value : null;
+    return Number.isFinite(value) ? value : NaN;
+  }
+
+  function savePackagePriceDraft(id, field, value) {
+    const draft = packagePriceDrafts.get(id) || {};
+    draft[field] = value;
+    packagePriceDrafts.set(id, draft);
   }
 
   document.getElementById("markup-apply")?.addEventListener("click", () => {
@@ -1234,44 +1241,56 @@
     error.hidden = true;
     ok.hidden = true;
     warn.hidden = true;
-    if (packageFilter === "all") {
+    const publicPercent = markupPercentValue("markup-public-percent");
+    const agentPercent = markupPercentValue("markup-agent-percent");
+    if (Number.isNaN(publicPercent) || Number.isNaN(agentPercent)) {
       error.hidden = false;
-      error.textContent = "Select MTN, AirtelTigo, or Telecel first. Markup does not run on All.";
+      error.textContent = "Enter a valid Public and Agent markup percentage.";
       return;
     }
-    const percent = markupPercentValue();
-    if (percent == null) {
+    if (publicPercent == null && agentPercent == null) {
       error.hidden = false;
-      error.textContent = "Enter a markup % such as +10 or -3.";
+      error.textContent = "Enter at least one markup percentage.";
       return;
     }
     const rows = [...document.querySelectorAll("#packages-body [data-package-row]")];
     if (!rows.length) {
       error.hidden = false;
-      error.textContent = `No ${NETWORKS[packageFilter]?.name || packageFilter} packages to mark up.`;
+      error.textContent = `No ${packageFilter === "all" ? "packages" : `${NETWORKS[packageFilter]?.name || packageFilter} packages`} to mark up.`;
       return;
     }
-    const rate = percent / 100;
+    const name = packageFilter === "all" ? "All Networks" : NETWORKS[packageFilter]?.name || packageFilter;
     rows.forEach((row) => {
       const id = row.getAttribute("data-package-row");
       const pkg = packagesCache.find((item) => item.id === id);
       const rawCost = pkg?.costPrice ?? pkg?.cost_price;
       const hasCost = rawCost != null && rawCost !== "";
       const cost = hasCost ? Number(rawCost) : null;
-      ["data-pkg-retail", "data-pkg-agent"].forEach((attr) => {
+      [
+        ["data-pkg-retail", "retail", publicPercent],
+        ["data-pkg-agent", "agent", agentPercent],
+      ].forEach(([attr, field, percent]) => {
+        if (percent == null) return;
         const input = row.querySelector(`[${attr}="${id}"]`);
         if (!input) return;
         const current = Number(input.value);
         const base = hasCost ? cost : current;
         if (!Number.isFinite(base)) return;
-        input.value = String(Math.max(0, roundCedi(base + base * rate)).toFixed(2));
+        input.value = String(Math.max(0, roundCedi(base + base * percent / 100)).toFixed(2));
+        savePackagePriceDraft(id, field, input.value);
       });
     });
-    const name = NETWORKS[packageFilter]?.name || packageFilter;
-    const signed = `${percent > 0 ? "+" : ""}${percent}`;
-    document.getElementById("markup-percent").value = signed;
     warn.hidden = false;
-    warn.textContent = `This will update all prices for ${name}. Click Save Prices to confirm.`;
+    const formatPercent = (value) => value == null ? "unchanged" : `${value > 0 ? "+" : ""}${value}%`;
+    warn.textContent = `Preview only for ${name}: Public ${formatPercent(publicPercent)}, Agent ${formatPercent(agentPercent)}. Check Available for packages you want live, then click Save Prices.`;
+  });
+
+  document.getElementById("packages-body").addEventListener("input", (event) => {
+    const input = event.target.closest("[data-pkg-retail], [data-pkg-agent]");
+    if (!input) return;
+    const id = input.dataset.pkgRetail || input.dataset.pkgAgent;
+    const field = input.hasAttribute("data-pkg-retail") ? "retail" : "agent";
+    savePackagePriceDraft(id, field, input.value);
   });
 
   document.getElementById("package-save-all")?.addEventListener("click", async () => {
@@ -1305,6 +1324,7 @@
         };
       });
       await DataLogsAPI.updatePackagePrices(payloads);
+      payloads.forEach(({ id }) => packagePriceDrafts.delete(id));
       ok.hidden = false;
       ok.textContent = `Saved ${payloads.length} package price${payloads.length === 1 ? "" : "s"}.`;
       await refreshAll();
