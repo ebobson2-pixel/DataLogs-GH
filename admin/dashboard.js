@@ -22,7 +22,7 @@
     overview: ["Overview", "Control center"],
     packages: ["Packages & Pricing", "Retail & agent pricing"],
     orders: ["Orders", "Payments and delivery"],
-    users: ["Agents & Users", "Tap a user for their full dashboard"],
+    users: ["Agents & Users", "Account controls and read-only agent dashboards"],
     stores: ["Stores", "Agent mini storefronts"],
     flyer: ["Flyers", "Download a price poster for datalogs.shop"],
     api: ["API", "Keys, access, and live requests"],
@@ -43,6 +43,7 @@
   const packagePriceDrafts = new Map();
   let storesCache = [];
   let selectedUserId = null;
+  let selectedUserView = "details";
   let overviewRange = "all";
   let overviewOrdersCache = null;
   let overviewRequestId = 0;
@@ -98,7 +99,11 @@
     setMobileMenuOpen(false);
     if (id === "users") {
       if (selectedUserId) {
-        showUserDetail(selectedUserId);
+        if (selectedUserView === "agent-dashboard") {
+          showAgentDashboard(selectedUserId);
+        } else {
+          showUserDetail(selectedUserId);
+        }
       } else {
         showUsersList();
       }
@@ -112,6 +117,7 @@
 
   function showUsersList() {
     selectedUserId = null;
+    selectedUserView = "details";
     document.getElementById("users-list-view").classList.remove("is-hidden");
     document.getElementById("user-detail-view").classList.add("is-hidden");
     document.getElementById("panel-title").textContent = titles.users[0];
@@ -1013,13 +1019,19 @@
             const blocked = u.blocked ? `<span class="badge-blocked">Blocked</span>` : "";
             const name = escapeHtml(u.full_name || u.email || "Unnamed user");
             const meta = [u.role, u.email, u.phone].filter(Boolean).map(escapeHtml).join(" · ");
+            const agentDashboardButton = String(u.role || "").toLowerCase() === "agent"
+              ? `<button class="btn btn-ghost" type="button" data-open-agent-dashboard="${u.id}">View agent dashboard</button>`
+              : "";
             return `
         <article class="user-card" data-open-user="${u.id}">
           <div>
             <div class="user-card-name">${name} ${blocked}</div>
             <p class="user-card-meta">${meta || "No contact details"}</p>
           </div>
-          <button class="btn btn-primary" type="button" data-open-user="${u.id}">Open dashboard</button>
+          <div class="user-card-actions">
+            <button class="btn btn-primary" type="button" data-open-user="${u.id}">Account details</button>
+            ${agentDashboardButton}
+          </div>
         </article>`;
           })
           .join("")
@@ -1124,9 +1136,14 @@
 
     if (selectedUserId) {
       try {
-        await showUserDetail(selectedUserId);
-      } catch {
-        /* list is already painted */
+        if (selectedUserView === "agent-dashboard") {
+          await showAgentDashboard(selectedUserId);
+        } else {
+          await showUserDetail(selectedUserId);
+        }
+      } catch (err) {
+        const root = document.getElementById("user-detail-root");
+        root.innerHTML = `<div class="panel-card"><p class="error">${escapeHtml(err.message || "Could not reload this view.")}</p></div>`;
       }
     }
 
@@ -1208,6 +1225,154 @@
       : `<tr><td colspan="13">No orders in this view.</td></tr>`;
   }
 
+  async function showAgentDashboard(userId) {
+    const user = usersCache.find((entry) => entry.id === userId);
+    const root = document.getElementById("user-detail-root");
+    if (!user || String(user.role || "").toLowerCase() !== "agent") {
+      showUsersList();
+      return;
+    }
+
+    selectedUserId = userId;
+    selectedUserView = "agent-dashboard";
+    setUserDetailVisible();
+    document.getElementById("panel-title").textContent = user.full_name || user.email || "Agent";
+    document.getElementById("panel-sub").textContent = "Read-only view of this agent's dashboard";
+    root.innerHTML = `<div class="panel-card"><p>Loading agent dashboard for ${escapeHtml(user.full_name || user.email || "agent")}…</p></div>`;
+
+    let dashboard;
+    try {
+      dashboard = await DataLogsAPI.adminAgentDashboard(userId);
+    } catch (err) {
+      root.innerHTML = `
+        <div class="panel-card">
+          <div class="user-detail-head">
+            <button class="btn btn-ghost" type="button" id="agent-view-back">← All users</button>
+            <button class="btn btn-ghost" type="button" id="agent-view-account">Account details</button>
+          </div>
+          <p class="error">${escapeHtml(err.message || "Could not load this agent dashboard.")}</p>
+        </div>`;
+      document.getElementById("agent-view-back").addEventListener("click", showUsersList);
+      document.getElementById("agent-view-account").addEventListener("click", () => showUserDetail(userId));
+      return;
+    }
+
+    const { agent, wallet, transactions, store, orders, analytics, analyticsError } = dashboard;
+    const storeSales = orders.filter(
+      (order) => !!store?.id && order.agent_store_id === store.id && order.pricing_tier === "retail"
+    );
+    const wholesaleOrders = orders.filter(
+      (order) => order.pricing_tier === "agent" && order.buyer_id === agent.id
+    );
+    const agentOrders = orders.filter(
+      (order) =>
+        (!!store?.id && order.agent_store_id === store.id && order.pricing_tier === "retail") ||
+        (order.pricing_tier === "agent" && order.buyer_id === agent.id)
+    );
+    const today = new Date().toDateString();
+    const todayOrders = agentOrders.filter((order) => new Date(order.created_at).toDateString() === today).length;
+    const totalCredits = transactions
+      .filter((transaction) => transaction.type === "credit")
+      .reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
+    const uniqueCustomers = new Set(
+      storeSales.map((order) => String(order.recipient_number || "").trim()).filter(Boolean)
+    ).size;
+    const paidStoreSales = storeSales.filter((order) => order.payment_status === "paid");
+    const storeRevenue = paidStoreSales.reduce((sum, order) => sum + Number(order.amount_paid || 0), 0);
+    const storeViews = analytics?.ok ? Number(analytics.views || 0) : Number(store?.view_count || 0);
+    const networkCounts = new Map();
+    for (const order of agentOrders) {
+      networkCounts.set(order.network, (networkCounts.get(order.network) || 0) + 1);
+    }
+    const networkSummary = [...networkCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([network, count]) => `<span class="agent-admin-network">${escapeHtml(NETWORKS[network]?.name || network)} <strong>${count}</strong></span>`)
+      .join("");
+    const storeStatus = store ? (store.published ? "Live" : "Draft") : "Not set";
+    const storeLink = store?.slug
+      ? `<a href="${escapeHtml(DataLogsAPI.storePublicUrl(store.slug))}" target="_blank" rel="noopener">Open agent store</a>`
+      : "";
+    const recentOrders = agentOrders.slice(0, 12);
+    const recentTransactions = transactions.slice(0, 8);
+
+    root.innerHTML = `
+      <div class="agent-dashboard-readonly">
+        <div class="panel-card agent-admin-view-head">
+          <div class="user-detail-head">
+            <div class="agent-admin-view-actions">
+              <button class="btn btn-ghost" type="button" id="agent-view-back">← All users</button>
+              <button class="btn btn-ghost" type="button" id="agent-view-account">Account details &amp; controls</button>
+            </div>
+            <span class="agent-admin-readonly-badge">Read-only</span>
+          </div>
+          <h3>${escapeHtml(agent.full_name || "Unnamed agent")}</h3>
+          <p class="user-card-meta">${escapeHtml(agent.email || "No email")} · ${escapeHtml(agent.phone || "No phone")} · ${agent.blocked ? "Blocked" : "Active"}</p>
+          <p class="custom-price-hint">This is the agent's dashboard data. No actions are performed as the agent.</p>
+          ${storeLink ? `<p class="agent-admin-store-link">${storeLink}</p>` : ""}
+        </div>
+
+        <div class="agent-admin-kpi-grid">
+          <article class="stat-card"><span>Store views</span><strong>${storeViews.toLocaleString()}</strong><small>public page visits</small></article>
+          <article class="stat-card"><span>Store sales</span><strong>${formatCedi(storeRevenue)}</strong><small>${paidStoreSales.length} paid orders</small></article>
+          <article class="stat-card"><span>Store status</span><strong>${storeStatus}</strong><small>${store ? escapeHtml(store.name || store.slug) : "No store created"}</small></article>
+          <article class="stat-card"><span>Total orders</span><strong>${agentOrders.length.toLocaleString()}</strong><small>${storeSales.length} store · ${wholesaleOrders.length} wholesale</small></article>
+          <article class="stat-card"><span>Today</span><strong>${todayOrders.toLocaleString()}</strong><small>orders today</small></article>
+          <article class="stat-card"><span>Profit earned</span><strong>${formatCedi(totalCredits)}</strong><small>credited wallet transactions</small></article>
+          <article class="stat-card"><span>Wallet</span><strong>${formatCedi(wallet?.balance || 0)}</strong><small>current balance</small></article>
+          <article class="stat-card"><span>Customers</span><strong>${uniqueCustomers.toLocaleString()}</strong><small>unique store recipients</small></article>
+        </div>
+
+        ${analyticsError ? `<p class="error agent-admin-analytics-error">Store analytics could not be loaded: ${escapeHtml(analyticsError)}</p>` : ""}
+
+        <div class="panel-card">
+          <h3>Network orders</h3>
+          <div class="agent-admin-network-list">${networkSummary || `<span class="empty-state">No network orders yet.</span>`}</div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Recent orders</h3>
+          ${
+            recentOrders.length
+              ? `<div class="table-wrap"><table class="orders-table"><thead><tr><th>Type</th><th>Network / bundle</th><th>Recipient</th><th>Paid</th><th>Status</th><th>When</th></tr></thead><tbody>${recentOrders
+                  .map((order) => {
+                    const when = formatOrderDateTime(order.created_at);
+                    const type = order.pricing_tier === "agent" ? "Wholesale" : "Store sale";
+                    return `<tr>
+                      <td>${type}</td>
+                      <td>${escapeHtml(NETWORKS[order.network]?.name || order.network)} ${escapeHtml(order.gb ?? "—")} GB</td>
+                      <td>${escapeHtml(order.recipient_number || "—")}</td>
+                      <td>${formatCedi(order.amount_paid)}</td>
+                      <td>${escapeHtml(order.delivery_status || order.payment_status || "—")}</td>
+                      <td>${when.date} ${when.time}</td>
+                    </tr>`;
+                  })
+                  .join("")}</tbody></table></div>`
+              : `<div class="empty-state">No agent orders yet.</div>`
+          }
+        </div>
+
+        <div class="panel-card">
+          <h3>Recent wallet activity</h3>
+          ${
+            recentTransactions.length
+              ? `<div class="table-wrap"><table class="orders-table"><thead><tr><th>Type</th><th>Amount</th><th>Note</th><th>When</th></tr></thead><tbody>${recentTransactions
+                  .map((transaction) => `<tr>
+                    <td>${escapeHtml(transaction.type || "—")}</td>
+                    <td>${transaction.type === "credit" ? "+" : "−"}${formatCedi(transaction.amount)}</td>
+                    <td>${escapeHtml(transaction.description || transaction.reference || "—")}</td>
+                    <td>${new Date(transaction.created_at).toLocaleString()}</td>
+                  </tr>`)
+                  .join("")}</tbody></table></div>`
+              : `<div class="empty-state">No wallet activity yet.</div>`
+          }
+        </div>
+      </div>
+    `;
+
+    document.getElementById("agent-view-back").addEventListener("click", showUsersList);
+    document.getElementById("agent-view-account").addEventListener("click", () => showUserDetail(agent.id));
+  }
+
   async function showUserDetail(userId) {
     const user = usersCache.find((u) => u.id === userId);
     const root = document.getElementById("user-detail-root");
@@ -1216,6 +1381,7 @@
       return;
     }
     selectedUserId = userId;
+    selectedUserView = "details";
     setUserDetailVisible();
     document.getElementById("panel-title").textContent = user.full_name || user.email || "User";
     document.getElementById("panel-sub").textContent = "Wallet, orders, access, and custom pricing";
@@ -1240,12 +1406,14 @@
     const customMap = new Map((customRows || []).map((row) => [row.package_id, Number(row.agent_price)]));
     const isSelf = user.id === profile.id;
     const blocked = !!user.blocked;
+    const isAgent = String(user.role || "").toLowerCase() === "agent";
 
     root.innerHTML = `
       <div class="panel-card">
         <div class="user-detail-head">
           <div>
             <button class="btn btn-ghost" type="button" id="user-back-btn">← All users</button>
+            ${isAgent ? `<button class="btn btn-ghost" type="button" id="view-agent-dashboard">View agent dashboard</button>` : ""}
           </div>
           ${blocked ? `<span class="badge-blocked">Blocked</span>` : ""}
         </div>
@@ -1367,6 +1535,7 @@
     document.getElementById("user-back-btn").addEventListener("click", () => {
       showUsersList();
     });
+    document.getElementById("view-agent-dashboard")?.addEventListener("click", () => showAgentDashboard(user.id));
 
     document.getElementById("user-role-select").addEventListener("change", async (event) => {
       const error = document.getElementById("user-action-error");
@@ -1700,6 +1869,13 @@
   });
 
   document.getElementById("users-body")?.addEventListener("click", (event) => {
+    const agentButton = event.target.closest("[data-open-agent-dashboard]");
+    if (agentButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      showAgentDashboard(agentButton.getAttribute("data-open-agent-dashboard"));
+      return;
+    }
     const btn = event.target.closest("[data-open-user]");
     if (!btn) return;
     event.preventDefault();

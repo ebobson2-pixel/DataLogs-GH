@@ -827,6 +827,64 @@ const DataLogsAPI = (() => {
     return data || [];
   }
 
+  async function adminAgentDashboard(agentId) {
+    const viewer = await getProfile();
+    if (viewer?.role !== "admin") {
+      throw new Error("Administrator access is required to view agent dashboards.");
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(agentId || ""))) {
+      throw new Error("Choose a valid agent account.");
+    }
+
+    const { data: agent, error: agentError } = await client
+      .from("profiles")
+      .select("id, full_name, email, phone, role, blocked, created_at")
+      .eq("id", agentId)
+      .maybeSingle();
+    if (agentError) throw agentError;
+    if (!agent || agent.role !== "agent") {
+      throw new Error("This account is not a registered agent.");
+    }
+
+    const [wallet, transactions, store] = await Promise.all([
+      getWallet(agent.id),
+      getWalletTransactions(agent.id),
+      getStoreByAgent(agent.id),
+    ]);
+
+    const pageSize = 1000;
+    const orders = [];
+    for (let offset = 0; ; offset += pageSize) {
+      let query = client
+        .from("orders")
+        .select("id, order_code, buyer_id, agent_store_id, package_id, network, gb, recipient_number, amount_paid, pricing_tier, payment_status, delivery_status, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true });
+      if (store?.id) {
+        query = query.or(`buyer_id.eq.${agent.id},agent_store_id.eq.${store.id}`);
+      } else {
+        query = query.eq("buyer_id", agent.id);
+      }
+      const { data, error } = await query.range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const page = data || [];
+      orders.push(...page);
+      if (page.length < pageSize) break;
+    }
+
+    let analytics = null;
+    let analyticsError = null;
+    if (store) {
+      try {
+        analytics = await getAgentStoreAnalytics(agent.id);
+      } catch (error) {
+        analyticsError = error.message || "Store analytics could not be loaded.";
+      }
+    }
+
+    return { agent, wallet, transactions, store, orders, analytics, analyticsError };
+  }
+
   async function listApiKeys() {
     const { data, error } = await client.rpc("list_agent_api_keys");
     if (error) throw error;
@@ -1034,6 +1092,7 @@ const DataLogsAPI = (() => {
     getUserCustomPrices,
     adminSetCustomPrice,
     ordersForUser,
+    adminAgentDashboard,
     listApiKeys,
     createApiKey,
     revokeApiKey,
