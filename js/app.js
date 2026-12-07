@@ -4,6 +4,25 @@
   const header = document.getElementById("site-header");
   const footer = document.getElementById("site-footer");
   const assetPrefix = document.body.dataset.assetPrefix || "";
+  const syncPackageFilters = () => {
+    const filterGroup = document.querySelector("[data-filter-group]");
+    if (!filterGroup) return;
+    const availableNetworks = new Set(PACKAGE_BROWSER_NETWORK_ORDER.filter((network) => packagesFor(network).length > 0));
+    filterGroup.querySelectorAll("[data-filter]").forEach((button) => {
+      button.hidden = button.dataset.filter !== "all" && !availableNetworks.has(button.dataset.filter);
+    });
+  };
+  const normalizePackageNetwork = (value) => {
+    const key = String(value ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const aliases = {
+      airtel_tigo: "airteltigo",
+      at_bigtime: "atbigtime",
+      at_big_time: "atbigtime",
+      mtn_mashup: "mashup",
+      vodafone: "telecel",
+    };
+    return aliases[key] || key;
+  };
   const logoMark = `<span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="currentColor"/><path d="M18 40c6.5-6.5 15.5-6.5 22 0" stroke="#0b0b0b" stroke-width="4.5" stroke-linecap="round"/><path d="M13 33c10-10 28-10 38 0" stroke="#0b0b0b" stroke-width="4.5" stroke-linecap="round" opacity="0.72"/><path d="M9 26c13.5-13.5 32.5-13.5 46 0" stroke="#0b0b0b" stroke-width="4.5" stroke-linecap="round" opacity="0.42"/><circle cx="32" cy="46" r="4.2" fill="#0b0b0b"/></svg></span>`;
 
   if (Theme) {
@@ -126,11 +145,21 @@
   } catch (err) {
     console.error(err);
     window.__PACKAGES = [];
+    syncPackageFilters();
     document.querySelectorAll("[data-packages]").forEach((grid) => {
       grid.innerHTML = `<p class="error">Could not load packages. Check your connection.</p>`;
     });
     return;
   }
+
+  if (page === "packages") {
+    window.__PACKAGES = window.__PACKAGES.map((pkg) => ({
+      ...pkg,
+      network: normalizePackageNetwork(pkg.network),
+    }));
+  }
+
+  syncPackageFilters();
 
   document.querySelectorAll("[data-packages]").forEach((grid) => {
     renderPackages(grid, grid.dataset.packages, Number(grid.dataset.limit || 0));
@@ -147,7 +176,7 @@
         }
         const list = sortPackages(
           packagesFor(grid.dataset.packages === "all" ? "all" : grid.dataset.packages).filter((p) => {
-            const hay = `${NETWORKS[p.network]?.name || p.network} ${p.gb}gb ${p.validity} ${p.price}`.toLowerCase();
+            const hay = `${NETWORKS[p.network]?.name || p.network} ${p.gb}gb ${p.size_gb_text || ""} ${p.validity} ${p.price}`.toLowerCase();
             return hay.includes(q);
           })
         );
@@ -175,12 +204,22 @@
   const networkParam = params.get("network");
   if (networkParam && page === "packages") {
     const filterBtn = document.querySelector(`[data-filter-group] [data-filter="${networkParam}"]`);
-    filterBtn?.click();
+    if (filterBtn && !filterBtn.hidden) filterBtn.click();
     document.getElementById("all-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 })();
 
 const NETWORK_ORDER = ["mtn", "airteltigo", "telecel"];
+const PACKAGE_BROWSER_NETWORK_ORDER = [
+  "mtn",
+  "airteltigo",
+  "telecel",
+  "mtn_express",
+  "mashup",
+  "mtn_special",
+  "telecel_special",
+  "atbigtime",
+];
 
 function sortPackages(list) {
   return [...list].sort((a, b) => {
@@ -191,11 +230,15 @@ function sortPackages(list) {
 }
 
 function packageCardHTML(item) {
+  const textBundle = ["mashup", "mtn_special", "telecel_special"].includes(item.network) && item.size_gb_text;
+  const size = textBundle
+    ? escapeHtml(item.size_gb_text)
+    : `${item.gb}<span> GB</span>`;
   return `
       <button class="card package-card package-card--${item.network}" type="button" data-buy="${item.id}" data-tier="retail">
         ${item.tag ? `<span class="tag">${item.tag}</span>` : ""}
         <div class="pill">${NETWORKS[item.network].name}</div>
-        <div class="gb">${item.gb}<span> GB</span></div>
+        <div class="gb">${size}</div>
         <div class="meta">${item.validity} &middot; Instant send</div>
         <div class="price">${formatCedi(item.price)}</div>
         <div class="tap-hint">Tap to buy &rarr;</div>
@@ -219,7 +262,9 @@ function renderPackages(grid, network, limit) {
   if (useGrouped) {
     grid.classList.add("package-groups");
     grid.classList.remove("package-grid");
-    const sections = NETWORK_ORDER.map((netId) => {
+    const networkOrder =
+      document.body.dataset.page === "packages" ? PACKAGE_BROWSER_NETWORK_ORDER : NETWORK_ORDER;
+    const sections = networkOrder.map((netId) => {
       let list = sortPackages(packagesFor(netId));
       const cap = perNetworkLimit || limit || 0;
       if (cap > 0) list = list.slice(0, cap);

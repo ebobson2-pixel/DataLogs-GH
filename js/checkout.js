@@ -15,6 +15,12 @@
     beneficiaryLabel: "",
   };
 
+  function momoProviderForNetwork(network) {
+    if (network === "airteltigo" || network === "atbigtime") return "airteltigo";
+    if (network === "telecel" || network === "telecel_special") return "telecel";
+    return "mtn";
+  }
+
   document.addEventListener("datalogs:buy-again", (event) => {
     const detail = event.detail || {};
     if (!packagesAvailable()) {
@@ -32,7 +38,7 @@
     state.method = "momo";
     state.email = "";
     state.momoPhone = "";
-    state.momoProvider = pkg.network === "airteltigo" ? "airteltigo" : pkg.network === "telecel" ? "telecel" : "mtn";
+    state.momoProvider = momoProviderForNetwork(pkg.network);
     state.card = { number: "", month: "", year: "", cvv: "" };
     state.reference = null;
     state.order = null;
@@ -70,7 +76,7 @@
     state.method = "momo";
     state.email = "";
     state.momoPhone = "";
-    state.momoProvider = pkg.network === "airteltigo" ? "airteltigo" : pkg.network === "telecel" ? "telecel" : "mtn";
+    state.momoProvider = momoProviderForNetwork(pkg.network);
     state.card = { number: "", month: "", year: "", cvv: "" };
     state.reference = null;
     state.order = null;
@@ -151,7 +157,7 @@
     modal.innerHTML = `
       <div class="modal-top">
         <div>
-          <div class="pill">${state.tier === "agent" ? "Agent wholesale · " : ""}${networkName()} · ${state.pkg.gb} GB</div>
+          <div class="pill">${state.tier === "agent" ? "Agent wholesale · " : ""}${networkName()} · ${escapeHtml(packageSizeLabel())}</div>
           <h3 id="checkout-title">Who should receive this bundle?</h3>
           <p class="hint">${priceHint()}</p>
         </div>
@@ -245,6 +251,13 @@
     return String(state.pkg?.size_gb_text || state.pkg?.package_name || "").trim();
   }
 
+  function packageSizeLabel() {
+    if (["mashup", "mtn_special", "telecel_special"].includes(state.pkg.network)) {
+      return packageBundleLabel() || `${state.pkg.gb} GB`;
+    }
+    return `${state.pkg.gb} GB`;
+  }
+
   function payTotals(includeFee) {
     const base = packageBasePrice();
     if (!includeFee) {
@@ -257,7 +270,7 @@
   function payBreakdownHtml(includeFee) {
     const { base, fee, total } = payTotals(includeFee);
     if (!includeFee) {
-      return `<p class="hint">${formatCedi(base)} · ${state.pkg.gb} GB to ${state.number}</p>`;
+      return `<p class="hint">${formatCedi(base)} · ${escapeHtml(packageSizeLabel())} to ${state.number}</p>`;
     }
     return `
       <div class="pay-breakdown" aria-label="Payment breakdown">
@@ -279,7 +292,7 @@
         <div>
           <div class="pill">Choose a way to pay</div>
           <h3 id="checkout-title">How do you want to pay?</h3>
-          <p class="hint">${formatCedi(base)} · ${state.pkg.gb} GB to ${state.number}</p>
+          <p class="hint">${formatCedi(base)} · ${escapeHtml(packageSizeLabel())} to ${state.number}</p>
           <p class="hint">MoMo and card payments include a 3% Paystack fee.</p>
         </div>
         <button class="close-btn" type="button" data-close aria-label="Close">×</button>
@@ -329,7 +342,7 @@
           <div class="pill">${state.method === "wallet" ? "Wallet" : state.method === "card" ? "Card" : "Mobile Money"}</div>
           <h3 id="checkout-title">Pay ${formatCedi(total)}</h3>
           ${payBreakdownHtml(useFee)}
-          <p class="hint">Sending ${state.pkg.gb} GB to ${state.number} on ${networkName()}</p>
+          <p class="hint">Sending ${escapeHtml(packageSizeLabel())} to ${state.number} on ${networkName()}</p>
         </div>
         <button class="close-btn" type="button" data-close aria-label="Close">×</button>
       </div>
@@ -467,7 +480,7 @@
       <ul class="progress-list">
         <li class="active" data-step="pay"><span class="dot"></span> Taking payment</li>
         <li data-step="net"><span class="dot"></span> Sending ${networkName()} to the provider</li>
-        <li data-step="send"><span class="dot"></span> Confirming ${state.pkg.gb} GB to ${state.number}</li>
+        <li data-step="send"><span class="dot"></span> Confirming ${escapeHtml(packageSizeLabel())} to ${state.number}</li>
       </ul>
     `;
   }
@@ -521,7 +534,7 @@
     if (!networkCheck.ok) {
       modal.innerHTML = `
         <div class="pay-fields-in">
-          <div class="pill">${escapeHtml(networkName())} ${state.pkg.gb} GB</div>
+          <div class="pill">${escapeHtml(networkName())} ${escapeHtml(packageSizeLabel())}</div>
           <h3 id="checkout-title">Wrong network number</h3>
           <p class="error">${escapeHtml(networkCheck.message)}</p>
           <p class="hint">Payment was blocked. Enter a ${escapeHtml(networkName())} number for this package.</p>
@@ -685,16 +698,18 @@
     const failed = status === "failed" || String(order?.delivery_status).toLowerCase() === "failed";
     const completed = status === "completed";
     const title = failed ? "Delivery issue" : completed ? "Data sent successfully!" : "Order placed";
+    const bundleLabel = escapeHtml(packageSizeLabel());
     const hint = failed
-      ? `We could not deliver ${state.pkg.gb} GB to ${state.number} yet. Track the order or contact support.`
+      ? `We could not deliver ${bundleLabel} to ${state.number} yet. Track the order or contact support.`
       : completed
-        ? `${state.pkg.gb} GB is on its way to ${state.number} on ${networkName()}.`
-        : `${state.pkg.gb} GB for ${state.number} on ${networkName()} is processing.`;
+        ? `${bundleLabel} is on its way to ${state.number} on ${networkName()}.`
+        : `${bundleLabel} for ${state.number} on ${networkName()} is processing.`;
     const receiptData = {
       orderCode: order.order_code,
       network: state.pkg.network,
       networkName: networkName(),
       gb: state.pkg.gb,
+      bundleLabel: packageSizeLabel(),
       recipient: state.number,
       amount: order.amount_paid,
       method: state.method === "wallet" ? "Wallet" : state.method === "momo" ? "Mobile Money" : "Card",
@@ -708,7 +723,7 @@
       <div class="receipt">
         <div><span>Transaction ID</span><strong>${order.order_code}</strong></div>
         <div><span>Network</span><strong>${networkName()}</strong></div>
-        <div><span>Bundle</span><strong>${state.pkg.gb} GB</strong></div>
+        <div><span>Bundle</span><strong>${escapeHtml(packageSizeLabel())}</strong></div>
         <div><span>Recipient</span><strong>${state.number}</strong></div>
         <div><span>Package</span><strong>${formatCedi(packageBasePrice())}</strong></div>
         ${

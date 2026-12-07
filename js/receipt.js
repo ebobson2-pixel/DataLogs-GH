@@ -2,6 +2,7 @@
   function receiptHtml(data) {
     const when = data.createdAt ? formatOrderDateTime(data.createdAt).full : new Date().toLocaleString();
     const status = publicDeliveryLabel(data.status);
+    const bundleLabel = data.bundleLabel || `${data.gb || "—"} GB`;
     return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>Receipt ${escapeHtml(data.orderCode || "")}</title>
 <style>
@@ -17,7 +18,7 @@
   <p class="ok">${escapeHtml(status)}</p>
   <div class="row"><span>Order</span><strong>${escapeHtml(data.orderCode || "—")}</strong></div>
   <div class="row"><span>Network</span><strong>${escapeHtml(data.networkName || data.network || "—")}</strong></div>
-  <div class="row"><span>Bundle</span><strong>${escapeHtml(String(data.gb || "—"))} GB</strong></div>
+  <div class="row"><span>Bundle</span><strong>${escapeHtml(bundleLabel)}</strong></div>
   <div class="row"><span>Recipient</span><strong>${escapeHtml(data.recipient || "—")}</strong></div>
   <div class="row"><span>Amount</span><strong>${escapeHtml(formatCedi(data.amount || 0))}</strong></div>
   <div class="row"><span>Payment</span><strong>${escapeHtml(data.method || "—")}</strong></div>
@@ -40,7 +41,7 @@
   function shareReceipt(data) {
     const text = [
       "DataLogs GH receipt",
-      `${data.networkName || data.network} ${data.gb}GB → ${data.recipient}`,
+      `${data.networkName || data.network} ${data.bundleLabel || `${data.gb}GB`} → ${data.recipient}`,
       `Amount: ${formatCedi(data.amount || 0)}`,
       `Order: ${data.orderCode}`,
       `Status: ${publicDeliveryLabel(data.status)}`,
