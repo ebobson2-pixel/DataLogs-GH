@@ -3,195 +3,235 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>My account &mdash; DataLogs GH</title>
+  <meta name="theme-color" content="#0b0b0b">
+  <title>Member dashboard — DataLogs GH</title>
   <link rel="stylesheet" href="../css/styles.css?v=21">
   <link rel="stylesheet" href="../css/agent.css?v=21">
   <link rel="stylesheet" href="../css/notifications.css?v=2">
+  <link rel="stylesheet" href="dashboard.css?v=1">
 </head>
-<body class="dash-body customer-dash">
-  <div class="wrap" style="max-width:920px;margin:0 auto;padding:24px 16px 80px">
-    <header class="customer-dash-head">
-      <div>
+<body class="dash-body member-dashboard">
+  <div class="member-shell" id="member-shell">
+    <aside class="member-sidebar" id="member-sidebar" aria-label="Member dashboard navigation">
+      <div class="member-brand">
         <a class="logo" href="../index.html">DataLogs <span>GH</span></a>
-        <h1 style="margin:12px 0 4px">My account</h1>
-        <p class="hint" id="cust-email"></p>
+        <span class="member-brand-label">MEMBER SPACE</span>
       </div>
-      <div class="hero-actions" id="customer-dash-actions">
-        <a class="btn btn-primary" href="../packages.html">Buy data</a>
-        <button class="btn btn-ghost" type="button" id="cust-signout">Sign out</button>
+      <nav class="member-nav" role="tablist" aria-label="Dashboard sections" aria-orientation="vertical">
+        <button class="member-nav-link active" type="button" role="tab" id="member-tab-overview" aria-selected="true" aria-controls="member-panel-overview" data-member-tab="overview">Overview</button>
+        <button class="member-nav-link" type="button" role="tab" id="member-tab-buy" aria-selected="false" aria-controls="member-panel-buy" data-member-tab="buy">Buy Data</button>
+        <button class="member-nav-link" type="button" role="tab" id="member-tab-orders" aria-selected="false" aria-controls="member-panel-orders" data-member-tab="orders">My Orders</button>
+        <button class="member-nav-link" type="button" role="tab" id="member-tab-saved" aria-selected="false" aria-controls="member-panel-saved" data-member-tab="saved">Saved Numbers</button>
+        <button class="member-nav-link" type="button" role="tab" id="member-tab-account" aria-selected="false" aria-controls="member-panel-account" data-member-tab="account">Account</button>
+      </nav>
+      <div class="member-sidebar-profile">
+        <span class="member-avatar" id="member-avatar" aria-hidden="true">M</span>
+        <span class="member-sidebar-identity">
+          <strong id="member-name">Member</strong>
+          <span id="member-email"></span>
+        </span>
       </div>
-    </header>
+      <a class="member-sidebar-link" href="../index.html">Back to DataLogs GH</a>
+    </aside>
 
-    <section class="panel-card" style="margin-top:20px">
-      <h3>Buy again</h3>
-      <div class="package-grid" id="cust-recent"></div>
-      <p class="hint" id="cust-recent-empty" hidden>No recent purchases on this device yet.</p>
-    </section>
+    <button class="member-scrim" id="member-scrim" type="button" aria-label="Close dashboard menu" hidden></button>
 
-    <section class="panel-card" style="margin-top:16px">
-      <h3>Saved beneficiaries</h3>
-      <div id="cust-ben-list"></div>
-      <form class="form" id="cust-ben-form" style="margin-top:12px">
-        <div class="split" style="grid-template-columns:1fr 1fr;gap:10px">
-          <label>Label<input name="label" required placeholder="Mum"></label>
-          <label>Phone<input name="phone" inputmode="tel" required placeholder="024 000 0000"></label>
+    <div class="member-main">
+      <header class="member-topbar">
+        <button class="member-menu-toggle" id="member-menu-toggle" type="button" aria-label="Open dashboard menu" aria-expanded="false" aria-controls="member-sidebar">
+          <span aria-hidden="true">☰</span><span>Menu</span>
+        </button>
+        <div class="member-page-heading">
+          <span class="member-eyebrow">YOUR DATALOGS ACCOUNT</span>
+          <h1 id="member-page-title">Overview</h1>
+          <p id="member-page-subtitle">A clear view of your purchases and account.</p>
         </div>
-        <label>Network
-          <select name="network">
-            <option value="mtn">MTN</option>
-            <option value="airteltigo">AirtelTigo</option>
-            <option value="telecel">Telecel</option>
-          </select>
-        </label>
-        <button class="btn btn-primary" type="submit">Add beneficiary</button>
-      </form>
-    </section>
+        <div class="member-topbar-actions" id="member-head-actions">
+          <div data-theme-tools></div>
+          <a class="btn btn-primary" href="../packages.html">Buy data</a>
+          <button class="btn btn-ghost" type="button" id="member-signout">Sign out</button>
+        </div>
+      </header>
 
-    <section class="panel-card" style="margin-top:16px">
-      <h3>Notification preferences</h3>
-      <p class="hint">Choose which updates you want. Security alerts always stay on.</p>
-      <div id="customer-notify-prefs" class="dl-notify-prefs-inline"></div>
-    </section>
+      <main class="member-content">
+        <p class="member-alert" id="member-alert" role="status" aria-live="polite" hidden></p>
 
-    <section class="panel-card" style="margin-top:16px">
-      <h3>Refunds</h3>
-      <p class="hint">Request a refund for a paid order or track an existing refund request.</p>
-      <a class="btn btn-primary" href="refunds.html">Open refund center</a>
-    </section>
+        <section class="member-panel active" role="tabpanel" id="member-panel-overview" aria-labelledby="member-tab-overview" data-member-panel="overview">
+          <div class="member-welcome">
+            <div>
+              <span class="member-eyebrow">WELCOME BACK</span>
+              <h2 id="member-welcome-name">Your data, all in one place.</h2>
+              <p>Check your purchases, repeat an order, or get your next bundle in a few taps.</p>
+            </div>
+            <div class="member-quick-actions">
+              <button class="btn btn-primary" type="button" data-open-member-tab="buy">Buy a bundle</button>
+              <a class="btn btn-ghost" href="../track.html">Track an order</a>
+            </div>
+          </div>
 
-    <section class="panel-card" style="margin-top:16px">
-      <h3>Track orders</h3>
-      <p class="hint">Look up any order by code or recipient number.</p>
-      <a class="btn btn-ghost" href="../track.html">Open tracker</a>
-    </section>
+          <div class="member-range-bar">
+            <div>
+              <span class="member-eyebrow">PURCHASE SUMMARY</span>
+              <p id="member-range-status" role="status" aria-live="polite">Loading your purchases…</p>
+            </div>
+            <div class="member-range-filters" role="group" aria-label="Purchase date range">
+              <button class="member-range active" type="button" data-member-range="all" aria-pressed="true">All Time</button>
+              <button class="member-range" type="button" data-member-range="today" aria-pressed="false">Today</button>
+              <button class="member-range" type="button" data-member-range="week" aria-pressed="false">This Week</button>
+              <button class="member-range" type="button" data-member-range="month" aria-pressed="false">This Month</button>
+            </div>
+          </div>
+
+          <div class="member-kpis">
+            <article class="member-kpi" data-tone="blue">
+              <span>Total spent</span>
+              <strong id="member-total-spent">GH₵ 0.00</strong>
+              <small>Completed purchases</small>
+            </article>
+            <article class="member-kpi" data-tone="green">
+              <span>Bundles bought</span>
+              <strong id="member-bundles-bought">0</strong>
+              <small>Successfully delivered</small>
+            </article>
+            <article class="member-kpi" data-tone="cyan">
+              <span>Data purchased</span>
+              <strong id="member-data-purchased">0 GB</strong>
+              <small>Across completed bundles</small>
+            </article>
+            <article class="member-kpi" data-tone="violet">
+              <span id="member-wallet-title">Wallet / saved numbers</span>
+              <strong id="member-wallet-value">—</strong>
+              <small id="member-wallet-status">Loading account details…</small>
+            </article>
+          </div>
+
+          <section class="member-card">
+            <div class="member-card-heading">
+              <div>
+                <h2>Recent orders</h2>
+                <p>Latest purchases in the selected date range.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" type="button" id="member-refresh-orders">Refresh</button>
+            </div>
+            <p class="member-orders-status" id="member-orders-status" role="status" aria-live="polite"></p>
+            <div class="member-order-list" id="member-recent-orders"></div>
+          </section>
+        </section>
+
+        <section class="member-panel" role="tabpanel" id="member-panel-buy" aria-labelledby="member-tab-buy" data-member-panel="buy" hidden>
+          <div class="member-section-intro">
+            <span class="member-eyebrow">QUICK BUY</span>
+            <h2>Choose a bundle</h2>
+            <p>Select any available network and package. Your saved numbers will be ready in checkout.</p>
+          </div>
+          <div class="member-network-filters" id="member-network-filters" role="group" aria-label="Filter packages by network"></div>
+          <p class="member-orders-status" id="member-packages-status" role="status" aria-live="polite">Loading available bundles…</p>
+          <div class="member-package-grid" id="member-package-grid"></div>
+          <a class="member-text-link" href="../packages.html">Open the full package browser</a>
+        </section>
+
+        <section class="member-panel" role="tabpanel" id="member-panel-orders" aria-labelledby="member-tab-orders" data-member-panel="orders" hidden>
+          <div class="member-section-intro member-section-intro-row">
+            <div>
+              <span class="member-eyebrow">PURCHASE HISTORY</span>
+              <h2>My orders</h2>
+              <p>Your order statuses refresh automatically while this dashboard is open.</p>
+            </div>
+            <button class="btn btn-ghost" type="button" data-refresh-orders>Refresh orders</button>
+          </div>
+          <div class="member-order-filters">
+            <label class="member-search">Search orders<input id="member-order-search" type="search" placeholder="Order code, network or number"></label>
+            <label>Network
+              <select id="member-order-network"><option value="all">All networks</option></select>
+            </label>
+            <label>Status
+              <select id="member-order-status-filter">
+                <option value="all">All statuses</option>
+                <option value="processing">Processing</option>
+                <option value="delivered">Delivered</option>
+                <option value="failed">Failed</option>
+                <option value="pending">Pending</option>
+              </select>
+            </label>
+          </div>
+          <p class="member-orders-status" id="member-history-status" role="status" aria-live="polite"></p>
+          <div class="member-order-list" id="member-order-history"></div>
+        </section>
+
+        <section class="member-panel" role="tabpanel" id="member-panel-saved" aria-labelledby="member-tab-saved" data-member-panel="saved" hidden>
+          <div class="member-section-intro">
+            <span class="member-eyebrow">FASTER CHECKOUT</span>
+            <h2>Saved numbers</h2>
+            <p>Manage your saved recipients on this device. They appear as quick picks during checkout.</p>
+          </div>
+          <div class="member-saved-layout">
+            <section class="member-card">
+              <h3>Add a recipient</h3>
+              <form class="member-form" id="member-saved-form" novalidate>
+                <label>Label<input name="label" required maxlength="40" placeholder="Mum, Shop line"></label>
+                <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="024 123 4567"></label>
+                <label>Network
+                  <select name="network" id="member-saved-network"></select>
+                </label>
+                <p class="member-form-error" id="member-saved-error" role="alert" hidden></p>
+                <button class="btn btn-primary" type="submit">Save number</button>
+              </form>
+            </section>
+            <section class="member-saved-list-wrap">
+              <div class="member-card-heading">
+                <div><h3>Your saved recipients</h3><p id="member-saved-count">0 saved numbers</p></div>
+              </div>
+              <div class="member-saved-list" id="member-saved-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="member-panel" role="tabpanel" id="member-panel-account" aria-labelledby="member-tab-account" data-member-panel="account" hidden>
+          <div class="member-section-intro">
+            <span class="member-eyebrow">ACCOUNT</span>
+            <h2>Your account details</h2>
+            <p>Profile information and account tools.</p>
+          </div>
+          <div class="member-account-grid">
+            <section class="member-card">
+              <h3>Profile</h3>
+              <dl class="member-profile-details">
+                <div><dt>Name</dt><dd id="member-profile-name">—</dd></div>
+                <div><dt>Email</dt><dd id="member-profile-email">—</dd></div>
+                <div><dt>Phone</dt><dd id="member-profile-phone">—</dd></div>
+                <div><dt>Account type</dt><dd>Member</dd></div>
+              </dl>
+              <p class="member-wallet-note" id="member-account-wallet-note"></p>
+              <div class="member-account-actions" id="member-account-actions">
+                <a class="btn btn-ghost" href="../track.html">Track an order</a>
+                <a class="btn btn-ghost" href="refunds.html">Refund center</a>
+                <button class="btn btn-ghost" type="button" id="member-signout-account">Sign out</button>
+              </div>
+            </section>
+            <section class="member-card">
+              <h3>Notification preferences</h3>
+              <p class="member-muted">Choose which updates you want. Security alerts always stay on.</p>
+              <div id="customer-notify-prefs" class="dl-notify-prefs-inline"></div>
+              <p class="member-orders-status" id="member-prefs-status" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
+
   <div id="checkout-root"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js"></script>
-  <script src="../js/data.js?v=5"></script>
-  <script src="../js/customer-local.js?v=1"></script>
+  <script src="../js/data.js?v=6"></script>
+  <script src="../js/customer-local.js?v=2"></script>
   <script src="../js/receipt.js?v=1"></script>
-  <script src="../js/api.js?v=17"></script>
-  <script src="../js/whatsapp-fab.js?v=4"></script>
+  <script src="../js/api.js?v=26"></script>
+  <script src="../js/theme.js?v=1"></script>
   <script src="../js/notifications.js?v=2"></script>
   <script src="../js/order-tracker.js?v=13"></script>
   <script src="../js/paystack.js?v=1"></script>
-  <script src="../js/checkout.js?v=9"></script>
-  <script>
-    (async function () {
-      const profile = await DataLogsAPI.requireProfile(["customer"], "auth.html");
-      if (!profile) return;
-      document.getElementById("cust-email").textContent = profile.email || profile.authEmail || "";
-      document.getElementById("cust-signout").addEventListener("click", () => DataLogsAPI.signOut().then(() => (window.location.href = "auth.html")));
-      DataLogsNotify.init("#customer-dash-actions");
-
-      async function paintPrefs() {
-        const box = document.getElementById("customer-notify-prefs");
-        if (!box) return;
-        try {
-          const p = await DataLogsAPI.getNotificationPreferences();
-          const rows = [
-            ["order_updates", "Order updates"],
-            ["payment_updates", "Payment updates"],
-            ["wallet_activity", "Wallet activity"],
-            ["refund_updates", "Refund updates"],
-            ["dispute_updates", "Dispute updates"],
-            ["promotional", "Promotional notifications"],
-          ];
-          box.innerHTML =
-            rows
-              .map(
-                ([key, label]) => `
-            <label class="dl-notify-pref-row">
-              <span>${label}</span>
-              <input type="checkbox" data-pref="${key}" ${p?.[key] ? "checked" : ""}>
-            </label>`
-              )
-              .join("") +
-            `<button class="btn btn-primary btn-sm" type="button" id="cust-prefs-save" style="margin-top:12px">Save preferences</button>`;
-          box.querySelector("#cust-prefs-save").addEventListener("click", async () => {
-            const next = {};
-            box.querySelectorAll("[data-pref]").forEach((el) => {
-              next[el.dataset.pref] = el.checked;
-            });
-            await DataLogsAPI.updateNotificationPreferences(next);
-            alert("Preferences saved.");
-          });
-        } catch (err) {
-          box.innerHTML = `<p class="hint">${err.message || "Could not load preferences."}</p>`;
-        }
-      }
-      paintPrefs();
-
-      function paintRecent() {
-        const grid = document.getElementById("cust-recent");
-        const empty = document.getElementById("cust-recent-empty");
-        const recent = DataLogsCustomer.getRecentOrders();
-        if (!recent.length) {
-          empty.hidden = false;
-          return;
-        }
-        empty.hidden = true;
-        grid.innerHTML = recent
-          .map(
-            (item) => `
-          <button class="card package-card" type="button" data-ba="${item.packageId}" data-r="${escapeHtml(item.recipient || "")}">
-            <div class="pill">${NETWORKS[item.network]?.name || item.network}</div>
-            <div class="gb">${item.gb}<span> GB</span></div>
-            <div class="price">${formatCedi(item.price)}</div>
-            <div class="tap-hint">Buy again</div>
-          </button>`
-          )
-          .join("");
-        grid.querySelectorAll("[data-ba]").forEach((btn) => {
-          btn.addEventListener("click", () =>
-            DataLogsCustomer.buyAgain({ packageId: btn.dataset.ba, recipient: btn.dataset.r })
-          );
-        });
-      }
-
-      function paintBen() {
-        const list = document.getElementById("cust-ben-list");
-        const bens = DataLogsCustomer.getBeneficiaries();
-        list.innerHTML = bens.length
-          ? bens
-              .map(
-                (b) => `
-            <div class="cust-ben-row">
-              <div><strong>${escapeHtml(b.label)}</strong><br><span class="hint">${escapeHtml(b.phone)} · ${NETWORKS[b.network]?.name || b.network || "Any"}</span></div>
-              <button class="btn btn-ghost btn-sm" type="button" data-del-ben="${b.id}">Remove</button>
-            </div>`
-              )
-              .join("")
-          : `<p class="hint">No saved numbers yet.</p>`;
-        list.querySelectorAll("[data-del-ben]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            DataLogsCustomer.deleteBeneficiary(btn.dataset.delBen);
-            paintBen();
-          });
-        });
-      }
-
-      document.getElementById("cust-ben-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        DataLogsCustomer.saveBeneficiary({
-          label: fd.get("label"),
-          phone: fd.get("phone"),
-          network: fd.get("network"),
-        });
-        e.target.reset();
-        paintBen();
-      });
-
-      try {
-        window.__PACKAGES = await DataLogsAPI.fetchPackages();
-      } catch {
-        window.__PACKAGES = [];
-      }
-      paintRecent();
-      paintBen();
-    })();
-  </script>
+  <script src="../js/checkout.js?v=10"></script>
+  <script src="dashboard.js?v=1"></script>
 </body>
 </html>

@@ -565,6 +565,36 @@
     }
   }
 
+  async function addMemberDashboardLinks() {
+    if (typeof DataLogsAPI === "undefined") return;
+    try {
+      const profile = await DataLogsAPI.getProfile();
+      if (profile?.role !== "customer" || profile.blocked) return;
+      const desktopNav = document.querySelector(".store-hub-nav");
+      const mobileNav = document.getElementById("store-mobile-nav");
+      if (desktopNav && !document.getElementById("store-member-dashboard")) {
+        const link = document.createElement("a");
+        link.id = "store-member-dashboard";
+        link.href = "customer/dashboard.html";
+        link.textContent = "My dashboard";
+        desktopNav.appendChild(link);
+      }
+      if (mobileNav && !document.getElementById("store-mobile-member-dashboard")) {
+        const link = document.createElement("a");
+        link.id = "store-mobile-member-dashboard";
+        link.href = "customer/dashboard.html";
+        link.textContent = "My dashboard";
+        link.addEventListener("click", () => {
+          mobileNav.setAttribute("hidden", "");
+          document.getElementById("store-menu-toggle")?.setAttribute("aria-expanded", "false");
+        });
+        mobileNav.appendChild(link);
+      }
+    } catch (error) {
+      console.warn("Could not check the signed-in member account for store navigation.", error);
+    }
+  }
+
   function bindEvents(contactWa, contactTel) {
     document.getElementById("store-share-btn")?.addEventListener("click", shareStore);
     document.getElementById("store-filters")?.addEventListener("click", (e) => {
@@ -697,6 +727,8 @@
       showError("Store not found", "This link is missing a store code. Ask the agent for their store link.");
       return;
     }
+
+    addMemberDashboardLinks();
 
     let catalog;
     try {

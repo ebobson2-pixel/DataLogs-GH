@@ -409,6 +409,28 @@ const DataLogsAPI = (() => {
     return (data || []).map(maskPublicOrder);
   }
 
+  async function customerOrders() {
+    const profile = await getProfile();
+    if (!profile || profile.role !== "customer") {
+      throw new Error("A signed-in member account is required to view order history.");
+    }
+    const pageSize = 1000;
+    const rows = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await client
+        .from("orders")
+        .select("id, order_code, package_id, network, gb, recipient_number, amount_paid, payment_status, delivery_status, pricing_tier, created_at, updated_at")
+        .eq("buyer_id", profile.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) return rows;
+    }
+  }
+
   async function allOrders() {
     const { data, error } = await client
       .from("orders")
@@ -970,6 +992,7 @@ const DataLogsAPI = (() => {
     syncOrderDelivery,
     providerBalance,
     myOrders,
+    customerOrders,
     allOrders,
     adminOverviewOrders,
     updateOrder,

@@ -95,6 +95,18 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") setMenuOpen(false);
     });
+
+    const accountLink = header.querySelector('[data-nav="account"]');
+    if (accountLink && typeof DataLogsAPI !== "undefined" && DataLogsAPI.getProfile) {
+      DataLogsAPI.getProfile().then((profile) => {
+        if (profile?.role !== "customer" || profile.blocked) return;
+        accountLink.href = `${assetPrefix}customer/dashboard.html`;
+        accountLink.textContent = "My dashboard";
+        accountLink.setAttribute("aria-label", "Open member dashboard");
+      }).catch((error) => {
+        console.warn("Could not check the signed-in member account for navigation.", error);
+      });
+    }
   }
 
   if (footer) {
