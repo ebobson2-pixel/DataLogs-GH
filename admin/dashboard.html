@@ -13,8 +13,9 @@
   <link rel="stylesheet" href="../css/styles.css?v=20">
   <link rel="stylesheet" href="../css/agent.css?v=23">
   <link rel="stylesheet" href="../css/notifications.css?v=2">
+  <link rel="stylesheet" href="dashboard.css?v=1">
 </head>
-<body class="dash-body">
+<body class="dash-body admin-dashboard">
   <div class="dash-shell" id="dash-shell">
     <aside class="dash-sidebar" aria-label="Admin navigation">
       <div class="side-top">
@@ -25,16 +26,28 @@
         <button class="collapse-btn" id="collapse-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar" data-icon="collapse"></button>
       </div>
       <nav class="side-nav">
-        <button class="side-link active" type="button" data-panel="overview"><span class="side-ico" data-icon="overview" aria-hidden="true"></span><span class="side-label">Overview</span></button>
-        <button class="side-link" type="button" data-panel="packages"><span class="side-ico" data-icon="store" aria-hidden="true"></span><span class="side-label">Packages</span></button>
-        <button class="side-link" type="button" data-panel="orders"><span class="side-ico" data-icon="orders" aria-hidden="true"></span><span class="side-label">Orders</span></button>
-        <button class="side-link" type="button" data-panel="users"><span class="side-ico" data-icon="account" aria-hidden="true"></span><span class="side-label">Users</span></button>
-        <button class="side-link" type="button" data-panel="stores"><span class="side-ico" data-icon="wholesale" aria-hidden="true"></span><span class="side-label">Stores</span></button>
-        <button class="side-link" type="button" data-panel="flyer"><span class="side-ico" data-icon="flyer" aria-hidden="true"></span><span class="side-label">Flyers</span></button>
-        <button class="side-link" type="button" data-panel="api"><span class="side-ico" data-icon="developer" aria-hidden="true"></span><span class="side-label">API</span></button>
-        <button class="side-link" type="button" data-panel="withdrawals"><span class="side-ico" data-icon="withdrawal" aria-hidden="true"></span><span class="side-label">Withdrawals</span></button>
-        <button class="side-link" type="button" data-panel="refunds"><span class="side-ico" data-icon="orders" aria-hidden="true"></span><span class="side-label">Refunds</span></button>
-        <button class="side-link" type="button" data-panel="settings"><span class="side-ico" data-icon="settings" aria-hidden="true"></span><span class="side-label">Settings</span></button>
+        <div class="side-group">
+          <span class="side-group-label">Command center</span>
+          <button class="side-link active" type="button" data-panel="overview" title="Overview"><span class="side-ico" data-icon="overview" aria-hidden="true"></span><span class="side-label">Overview</span></button>
+          <button class="side-link" type="button" data-panel="orders" title="Orders"><span class="side-ico" data-icon="orders" aria-hidden="true"></span><span class="side-label">Orders</span></button>
+          <button class="side-link" type="button" data-panel="packages" title="Packages &amp; Pricing"><span class="side-ico" data-icon="pricing" aria-hidden="true"></span><span class="side-label">Packages &amp; Pricing</span></button>
+        </div>
+        <div class="side-group">
+          <span class="side-group-label">People &amp; wallet</span>
+          <button class="side-link" type="button" data-panel="users" title="Agents &amp; Users"><span class="side-ico" data-icon="customers" aria-hidden="true"></span><span class="side-label">Agents &amp; Users</span></button>
+          <button class="side-link" type="button" data-panel="withdrawals" title="Wallet / Payouts"><span class="side-ico" data-icon="wallet" aria-hidden="true"></span><span class="side-label">Wallet / Payouts</span></button>
+        </div>
+        <div class="side-group">
+          <span class="side-group-label">Operations</span>
+          <button class="side-link" type="button" data-panel="stores" title="Agent stores"><span class="side-ico" data-icon="wholesale" aria-hidden="true"></span><span class="side-label">Agent stores</span></button>
+          <button class="side-link" type="button" data-panel="refunds" title="Refunds"><span class="side-ico" data-icon="orders" aria-hidden="true"></span><span class="side-label">Refunds</span></button>
+          <button class="side-link" type="button" data-panel="flyer" title="Flyers"><span class="side-ico" data-icon="flyer" aria-hidden="true"></span><span class="side-label">Flyers</span></button>
+          <button class="side-link" type="button" data-panel="api" title="API console"><span class="side-ico" data-icon="developer" aria-hidden="true"></span><span class="side-label">API console</span></button>
+        </div>
+        <div class="side-group">
+          <span class="side-group-label">Configuration</span>
+          <button class="side-link" type="button" data-panel="settings" title="Settings"><span class="side-ico" data-icon="settings" aria-hidden="true"></span><span class="side-label">Settings</span></button>
+        </div>
       </nav>
       <div class="side-foot">
         <div class="side-user">
@@ -52,7 +65,10 @@
     <div class="dash-main">
       <header class="dash-topbar">
         <div style="display:flex;align-items:center;gap:12px">
-          <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Open menu" data-icon="menu"></button>
+          <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">
+            <span class="mobile-menu-icon" data-icon="menu" aria-hidden="true"></span>
+            <span class="mobile-menu-label">Menu</span>
+          </button>
           <div>
             <h1 id="panel-title">Overview</h1>
             <p id="panel-sub">Control center</p>
@@ -66,19 +82,70 @@
 
       <main class="dash-content">
         <section class="dash-panel active" data-panel-view="overview">
-          <div class="stat-grid">
-            <article class="stat-card"><span>Users</span><strong id="stat-users">0</strong></article>
-            <article class="stat-card"><span>Packages</span><strong id="stat-packages">0</strong></article>
-            <article class="stat-card"><span>Orders</span><strong id="stat-orders">0</strong></article>
-            <article class="stat-card"><span>Platform earnings</span><strong id="stat-revenue">GH&#8373; 0.00</strong></article>
-            <article class="stat-card"><span>Gross sales</span><strong id="stat-gross">GH&#8373; 0.00</strong></article>
-            <article class="stat-card"><span>Provider wallet</span><strong id="stat-provider">GH&#8373; &mdash;</strong></article>
-            <article class="stat-card"><span>Needs retry</span><strong id="stat-retry">0</strong></article>
+          <div class="overview-toolbar">
+            <div class="overview-range-intro">
+              <span class="overview-eyebrow">Performance</span>
+              <p id="overview-range-status" role="status" aria-live="polite">Loading overview&hellip;</p>
+            </div>
+            <div class="overview-range-controls" id="overview-range-controls" role="group" aria-label="Overview date range">
+              <button class="range-pill active" type="button" data-overview-range="all" aria-pressed="true">All Time</button>
+              <button class="range-pill" type="button" data-overview-range="today" aria-pressed="false">Today</button>
+              <button class="range-pill" type="button" data-overview-range="yesterday" aria-pressed="false">Yesterday</button>
+              <button class="range-pill" type="button" data-overview-range="week" aria-pressed="false">This Week</button>
+              <button class="range-pill" type="button" data-overview-range="month" aria-pressed="false">This Month</button>
+              <button class="range-pill" type="button" data-overview-range="custom" aria-pressed="false">Custom</button>
+            </div>
+          </div>
+          <div class="overview-custom-range" id="overview-custom-range" hidden>
+            <label>From <input type="date" id="overview-date-from"></label>
+            <label>To <input type="date" id="overview-date-to"></label>
+            <button class="btn btn-primary" type="button" id="overview-date-apply">Apply range</button>
+            <p class="error" id="overview-date-error" hidden></p>
+          </div>
+          <div class="stat-grid overview-kpis">
+            <article class="stat-card command-metric" data-tone="cyan">
+              <span class="metric-label">Total orders</span>
+              <strong id="stat-orders">0</strong>
+              <small><span>Completed <b id="stat-orders-completed">0</b></span><span>Pending <b id="stat-orders-pending">0</b></span></small>
+            </article>
+            <article class="stat-card command-metric" data-tone="blue">
+              <span class="metric-label">Total revenue</span>
+              <strong id="stat-revenue">GH&#8373; 0.00</strong>
+              <small>Collected from paid orders</small>
+            </article>
+            <article class="stat-card command-metric" data-tone="emerald">
+              <span class="metric-label">Net profit</span>
+              <strong id="stat-net-profit">GH&#8373; 0.00</strong>
+              <small class="metric-split">
+                <span>Public <b id="stat-public-profit">GH&#8373; 0.00</b></span>
+                <span>Agent <b id="stat-agent-profit">GH&#8373; 0.00</b></span>
+              </small>
+              <small class="metric-note" id="stat-profit-note">Paid selling price less current package cost_price.</small>
+            </article>
+            <article class="stat-card command-metric" data-tone="amber">
+              <span class="metric-label">DataPlug balance</span>
+              <div class="metric-provider-row">
+                <strong id="stat-provider">GH&#8373; &mdash;</strong>
+                <button class="balance-refresh" type="button" id="refresh-provider-balance">Refresh</button>
+              </div>
+              <small id="provider-balance-status" role="status" aria-live="polite">Live API balance</small>
+            </article>
+            <article class="stat-card command-metric" data-tone="violet">
+              <span class="metric-label">Active members &amp; agents</span>
+              <strong id="stat-users">0</strong>
+              <small><span>Members <b id="stat-members">0</b></span><span>Agents <b id="stat-agents">0</b></span></small>
+            </article>
+          </div>
+          <div class="overview-ops-strip">
+            <span>Packages in catalog <strong id="stat-packages">0</strong></span>
+            <span>Needs retry <strong id="stat-retry">0</strong></span>
           </div>
           <div class="panel-card" id="earnings-breakdown-card">
-            <h3>Earnings breakdown</h3>
-            <p class="hint">Only platform margin and activation fees count as your earnings. Paystack fees, agent profits, and wallet top-ups are excluded.</p>
+            <h3>Platform ledger <span class="ledger-period">All time</span></h3>
+            <p class="hint">Ledger totals stay all time; the date-range filters above apply to orders, revenue, profit, and the recent orders table. Platform margin and activation fees are separate from DataPlug net profit.</p>
             <div class="stat-grid" style="margin-top:12px">
+              <article class="stat-card"><span>Platform earnings</span><strong id="stat-platform-earnings">GH&#8373; 0.00</strong></article>
+              <article class="stat-card"><span>Paid sales</span><strong id="stat-gross">GH&#8373; 0.00</strong></article>
               <article class="stat-card"><span>Data margin</span><strong id="stat-margin">GH&#8373; 0.00</strong></article>
               <article class="stat-card"><span>Activation fees</span><strong id="stat-activation">GH&#8373; 0.00</strong></article>
               <article class="stat-card"><span>Refunds</span><strong id="stat-refunds">GH&#8373; 0.00</strong></article>
@@ -90,7 +157,7 @@
             <p class="hint" id="reset-platform-revenue-msg" hidden style="margin-top:8px"></p>
           </div>
           <div class="panel-card">
-            <h3>Latest orders</h3>
+            <h3>Recent orders in selected range</h3>
             <div id="overview-orders" class="empty-state">Loading&hellip;</div>
           </div>
         </section>
@@ -551,13 +618,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js"></script>
   <script src="../js/data.js?v=7"></script>
-  <script src="../js/api.js?v=24"></script>
+  <script src="../js/api.js?v=25"></script>
   <script src="../js/notifications.js?v=2"></script>
   <script src="../js/paystack.js?v=2"></script>
   <script src="../js/refunds.js?v=2"></script>
   <script src="../js/theme.js"></script>
   <script src="../js/dash-icons.js?v=1"></script>
   <script src="../js/flyer.js?v=8"></script>
-  <script src="dashboard.js?v=27"></script>
+  <script src="dashboard.js?v=28"></script>
 </body>
 </html>

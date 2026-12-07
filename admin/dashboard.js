@@ -20,13 +20,13 @@
   const shell = document.getElementById("dash-shell");
   const titles = {
     overview: ["Overview", "Control center"],
-    packages: ["Packages", "Retail & agent pricing"],
+    packages: ["Packages & Pricing", "Retail & agent pricing"],
     orders: ["Orders", "Payments and delivery"],
-    users: ["Users", "Tap a user for their full dashboard"],
+    users: ["Agents & Users", "Tap a user for their full dashboard"],
     stores: ["Stores", "Agent mini storefronts"],
     flyer: ["Flyers", "Download a price poster for datalogs.shop"],
     api: ["API", "Keys, access, and live requests"],
-    withdrawals: ["Withdrawals", "Approve or decline agent cash-outs"],
+    withdrawals: ["Wallet / Payouts", "Approve or decline agent cash-outs"],
     refunds: ["Refunds", "Review and process customer refunds"],
     settings: ["Settings", "WhatsApp, support, and withdrawal threshold"],
   };
@@ -43,6 +43,9 @@
   const packagePriceDrafts = new Map();
   let storesCache = [];
   let selectedUserId = null;
+  let overviewRange = "all";
+  let overviewOrdersCache = null;
+  let overviewRequestId = 0;
 
   document.getElementById("user-name").textContent = profile.full_name || "Admin";
   document.getElementById("user-email").textContent = profile.email || profile.authEmail || "";
@@ -52,6 +55,9 @@
     var btn = document.getElementById("collapse-btn");
     if (!btn) return;
     btn.setAttribute("data-icon", collapsed ? "expand" : "collapse");
+    btn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+    btn.setAttribute("title", collapsed ? "Expand sidebar" : "Collapse sidebar");
+    btn.setAttribute("aria-expanded", String(!collapsed));
     window.DashIcons?.paint(btn);
   }
 
@@ -59,8 +65,16 @@
     shell.classList.toggle("collapsed");
     setCollapseIcon(shell.classList.contains("collapsed"));
   });
-  document.getElementById("mobile-menu-btn").addEventListener("click", () => shell.classList.toggle("mobile-open"));
-  document.getElementById("dash-scrim")?.addEventListener("click", () => shell.classList.remove("mobile-open"));
+  const mobileMenuButton = document.getElementById("mobile-menu-btn");
+  function setMobileMenuOpen(open) {
+    shell.classList.toggle("mobile-open", open);
+    mobileMenuButton?.setAttribute("aria-expanded", String(open));
+    mobileMenuButton?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    const label = mobileMenuButton?.querySelector(".mobile-menu-label");
+    if (label) label.textContent = open ? "Close" : "Menu";
+  }
+  mobileMenuButton?.addEventListener("click", () => setMobileMenuOpen(!shell.classList.contains("mobile-open")));
+  document.getElementById("dash-scrim")?.addEventListener("click", () => setMobileMenuOpen(false));
   document.getElementById("logout-btn").addEventListener("click", async () => {
     await DataLogsAPI.signOut();
     window.location.href = "../agent/auth.html";
@@ -81,7 +95,7 @@
     const [title, sub] = titles[id];
     document.getElementById("panel-title").textContent = title;
     document.getElementById("panel-sub").textContent = sub;
-    shell.classList.remove("mobile-open");
+    setMobileMenuOpen(false);
     if (id === "users") {
       if (selectedUserId) {
         showUserDetail(selectedUserId);
@@ -803,12 +817,169 @@
     const margins = Number(stats.order_margins) || 0;
     const activation = Number(stats.activation_fees) || 0;
     const refunds = Number(stats.refunds) || 0;
-    document.getElementById("stat-revenue").textContent = formatCedi(earnings);
+    document.getElementById("stat-platform-earnings").textContent = formatCedi(earnings);
     document.getElementById("stat-gross").textContent = formatCedi(gross);
     document.getElementById("stat-margin").textContent = formatCedi(margins);
     document.getElementById("stat-activation").textContent = formatCedi(activation);
     document.getElementById("stat-refunds").textContent = formatCedi(refunds);
     document.getElementById("stat-paid-orders").textContent = String(stats.paid_orders ?? 0);
+  }
+
+  function parseLocalDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+      ? date
+      : null;
+  }
+
+  function overviewDateBounds() {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (overviewRange === "all") return { label: "All Time" };
+    if (overviewRange === "custom") {
+      const from = parseLocalDate(document.getElementById("overview-date-from")?.value);
+      const through = parseLocalDate(document.getElementById("overview-date-to")?.value);
+      if (!from || !through) return { error: "Choose both dates for the custom range." };
+      if (from > through) return { error: "The start date must be on or before the end date." };
+      const to = new Date(through);
+      to.setDate(to.getDate() + 1);
+      return {
+        from: from.toISOString(),
+        to: to.toISOString(),
+        label: `${from.toLocaleDateString()} \u2013 ${through.toLocaleDateString()}`,
+      };
+    }
+
+    if (overviewRange === "today") {
+      return { from: today.toISOString(), to: now.toISOString(), label: "Today" };
+    }
+    if (overviewRange === "yesterday") {
+      const from = new Date(today);
+      from.setDate(from.getDate() - 1);
+      return { from: from.toISOString(), to: today.toISOString(), label: "Yesterday" };
+    }
+    if (overviewRange === "week") {
+      const from = new Date(today);
+      from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+      return { from: from.toISOString(), to: now.toISOString(), label: "This Week" };
+    }
+    const from = new Date(now.getFullYear(), now.getMonth(), 1);
+    return { from: from.toISOString(), to: now.toISOString(), label: "This Month" };
+  }
+
+  function orderNetProfit(order, packageById) {
+    if (String(order.payment_status || "").toLowerCase() !== "paid") return null;
+    const pkg = packageById.get(order.package_id);
+    const rawCost = order.cost_price ?? order.costPrice ?? pkg?.costPrice ?? pkg?.cost_price;
+    const rawSellingPrice = order.amount_paid ?? order.retail_price;
+    const cost = Number(rawCost);
+    const sellingPrice = Number(rawSellingPrice);
+    if (
+      rawCost == null ||
+      rawCost === "" ||
+      rawSellingPrice == null ||
+      rawSellingPrice === "" ||
+      !Number.isFinite(cost) ||
+      !Number.isFinite(sellingPrice)
+    ) return null;
+    return roundCedi(sellingPrice - cost);
+  }
+
+  function renderOverviewMetrics() {
+    if (!overviewOrdersCache) return;
+    const orders = overviewOrdersCache;
+    const paidOrders = orders.filter((order) => String(order.payment_status || "").toLowerCase() === "paid");
+    const isComplete = (order) => ["completed", "delivered"].includes(String(order.delivery_status || "").toLowerCase());
+    const isTerminal = (order) => ["failed", "cancelled", "refunded"].includes(String(order.delivery_status || "").toLowerCase());
+    const completed = orders.filter(isComplete).length;
+    const pending = orders.filter((order) => !isComplete(order) && !isTerminal(order)).length;
+    const revenue = paidOrders.reduce((sum, order) => sum + (Number(order.amount_paid) || 0), 0);
+    const packageById = new Map(packagesCache.map((pkg) => [pkg.id, pkg]));
+    let netProfit = 0;
+    let publicProfit = 0;
+    let agentProfit = 0;
+    let missingCost = 0;
+
+    paidOrders.forEach((order) => {
+      const profit = orderNetProfit(order, packageById);
+      if (profit == null) {
+        missingCost += 1;
+        return;
+      }
+      netProfit += profit;
+      if (order.pricing_tier === "agent") agentProfit += profit;
+      else publicProfit += profit;
+    });
+
+    const profitUnavailable = paidOrders.length > 0 && missingCost === paidOrders.length;
+    document.getElementById("stat-orders").textContent = String(orders.length);
+    document.getElementById("stat-orders-completed").textContent = String(completed);
+    document.getElementById("stat-orders-pending").textContent = String(pending);
+    document.getElementById("stat-revenue").textContent = formatCedi(roundCedi(revenue));
+    document.getElementById("stat-net-profit").textContent = profitUnavailable ? "GH\u20B5 \u2014" : formatCedi(roundCedi(netProfit));
+    document.getElementById("stat-public-profit").textContent = profitUnavailable ? "GH\u20B5 \u2014" : formatCedi(roundCedi(publicProfit));
+    document.getElementById("stat-agent-profit").textContent = profitUnavailable ? "GH\u20B5 \u2014" : formatCedi(roundCedi(agentProfit));
+    document.getElementById("stat-profit-note").textContent = missingCost
+      ? `${missingCost} paid order${missingCost === 1 ? "" : "s"} omitted: package cost is unset.`
+      : "Paid selling price less current package cost_price.";
+
+    document.getElementById("overview-orders").innerHTML = orders.length
+      ? `<div class="table-wrap"><table class="orders-table overview-orders-table"><thead><tr><th>Code</th><th>Source</th><th>Package</th><th>Paid</th><th>Net profit</th><th>Delivery</th><th>Date</th><th>Time</th></tr></thead><tbody>${orders
+          .slice(0, 8)
+          .map((order) => {
+            const when = formatOrderDateTime(order.created_at);
+            const network = NETWORKS[order.network]?.name || order.network || "Data";
+            const packageLabel = order.size_gb_text || `${order.gb ?? "—"} GB`;
+            const profit = orderNetProfit(order, packageById);
+            return `<tr><td>${escapeHtml(order.order_code || "—")}</td><td>${escapeHtml(orderSourceLabel(order))}</td><td>${escapeHtml(`${network} ${packageLabel}`)}</td><td>${formatCedi(order.amount_paid)}</td><td>${profit == null ? "—" : formatCedi(profit)}</td><td>${escapeHtml(publicDeliveryLabel(order.delivery_status))}</td><td>${escapeHtml(when.date)}</td><td>${escapeHtml(when.time)}</td></tr>`;
+          })
+          .join("")}</tbody></table></div>`
+      : `<div class="empty-state">No orders in this range.</div>`;
+  }
+
+  async function loadOverviewOrders() {
+    const requestId = ++overviewRequestId;
+    const status = document.getElementById("overview-range-status");
+    const error = document.getElementById("overview-date-error");
+    const overview = document.getElementById("overview-orders");
+    const bounds = overviewDateBounds();
+    if (error) error.hidden = true;
+    if (bounds.error) {
+      if (error) {
+        error.hidden = false;
+        error.textContent = bounds.error;
+      }
+      if (overview) overview.removeAttribute("aria-busy");
+      if (status) status.textContent = "Set a valid custom date range.";
+      return;
+    }
+
+    if (status) status.textContent = `Loading ${bounds.label} overview\u2026`;
+    if (overview) overview.setAttribute("aria-busy", "true");
+    try {
+      const orders = await withTimeout(DataLogsAPI.adminOverviewOrders({ from: bounds.from, to: bounds.to }), 20000);
+      if (requestId !== overviewRequestId) return;
+      overviewOrdersCache = orders;
+      renderOverviewMetrics();
+      if (status) status.textContent = `${orders.length.toLocaleString()} orders · ${bounds.label}`;
+    } catch (err) {
+      if (requestId !== overviewRequestId) return;
+      overviewOrdersCache = null;
+      document.getElementById("stat-orders").textContent = "—";
+      document.getElementById("stat-orders-completed").textContent = "—";
+      document.getElementById("stat-orders-pending").textContent = "—";
+      document.getElementById("stat-revenue").textContent = "GH\u20B5 \u2014";
+      document.getElementById("stat-net-profit").textContent = "GH\u20B5 \u2014";
+      document.getElementById("stat-public-profit").textContent = "GH\u20B5 \u2014";
+      document.getElementById("stat-agent-profit").textContent = "GH\u20B5 \u2014";
+      document.getElementById("stat-profit-note").textContent = "Profit is unavailable until Overview data loads.";
+      if (overview) overview.innerHTML = `<div class="empty-state">${escapeHtml(err.message || "Could not load Overview orders.")}</div>`;
+      if (status) status.textContent = "Overview data could not be refreshed.";
+    } finally {
+      if (requestId === overviewRequestId && overview) overview.removeAttribute("aria-busy");
+    }
   }
 
   function paintDashboard({ users, packages, orders, stores, platformStats }) {
@@ -818,24 +989,21 @@
     storesCache = stores || [];
     const storeRows = storesCache;
 
-    document.getElementById("stat-users").textContent = String(usersCache.length);
+    const activeMembers = usersCache.filter((user) =>
+      !user.blocked && ["customer", "member", "user"].includes(String(user.role || "customer").toLowerCase())
+    ).length;
+    const activeAgents = usersCache.filter((user) =>
+      !user.blocked && String(user.role || "").toLowerCase() === "agent"
+    ).length;
+    document.getElementById("stat-users").textContent = String(activeMembers + activeAgents);
+    document.getElementById("stat-members").textContent = String(activeMembers);
+    document.getElementById("stat-agents").textContent = String(activeAgents);
     document.getElementById("stat-packages").textContent = String(packagesCache.length);
-    document.getElementById("stat-orders").textContent = String(ordersCache.length);
     paintPlatformStats(platformStats);
 
     const retryable = ordersCache.filter((o) => o.retryable && o.fail_reason === "low_balance");
     document.getElementById("stat-retry").textContent = String(retryable.length);
     renderAdminOrders();
-
-    document.getElementById("overview-orders").innerHTML = ordersCache.length
-      ? `<div class="table-wrap"><table class="orders-table"><thead><tr><th>Code</th><th>Source</th><th>Package</th><th>Paid</th><th>Platform</th><th>Delivery</th><th>Date</th><th>Time</th></tr></thead><tbody>${ordersCache
-          .slice(0, 8)
-          .map((o) => {
-            const when = formatOrderDateTime(o.created_at);
-            return `<tr><td>${o.order_code}</td><td>${orderSourceLabel(o)}</td><td>${NETWORKS[o.network]?.name || o.network} ${o.gb}GB</td><td>${formatCedi(o.amount_paid)}</td><td>${formatCedi(o.platform_margin || 0)}</td><td>${o.delivery_status}</td><td>${when.date}</td><td>${when.time}</td></tr>`;
-          })
-          .join("")}</tbody></table></div>`
-      : `<div class="empty-state">No orders yet.</div>`;
 
     renderPackagesTable();
 
@@ -874,6 +1042,35 @@
       : `<tr><td colspan="5">No stores yet.</td></tr>`;
 
     syncAdminFlyerPackages();
+  }
+
+  async function refreshProviderBalance() {
+    const button = document.getElementById("refresh-provider-balance");
+    const value = document.getElementById("stat-provider");
+    const status = document.getElementById("provider-balance-status");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Refreshing…";
+    }
+    if (status) status.textContent = "Contacting DataPlug…";
+    try {
+      const response = await DataLogsAPI.providerBalance();
+      const rawBalance = response?.balance ?? response?.data?.balance;
+      const balance = Number(rawBalance);
+      if (response?.ok === false || rawBalance == null || !Number.isFinite(balance)) {
+        throw new Error(response?.message || "DataPlug did not return a valid balance.");
+      }
+      if (value) value.textContent = formatCedi(balance);
+      if (status) status.textContent = "Balance refreshed just now.";
+    } catch (err) {
+      if (value) value.textContent = "GH\u20B5 \u2014";
+      if (status) status.textContent = `Could not load balance: ${err.message || "Unknown error"}`;
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Refresh";
+      }
+    }
   }
 
   async function refreshAll() {
@@ -933,15 +1130,36 @@
       }
     }
 
-    DataLogsAPI.providerBalance()
-      .then((bal) => {
-        if (bal?.ok) document.getElementById("stat-provider").textContent = formatCedi(bal.balance || 0);
-        else document.getElementById("stat-provider").textContent = "GH\u20B5 \u2014";
-      })
-      .catch(() => {
-        document.getElementById("stat-provider").textContent = "GH\u20B5 \u2014";
-      });
+    loadOverviewOrders();
+    refreshProviderBalance();
   }
+
+  document.getElementById("overview-range-controls")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-overview-range]");
+    if (!button) return;
+    overviewRange = button.dataset.overviewRange;
+    document.querySelectorAll("#overview-range-controls [data-overview-range]").forEach((item) => {
+      const active = item === button;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    document.getElementById("overview-custom-range").hidden = overviewRange !== "custom";
+    document.getElementById("overview-date-error").hidden = true;
+    if (overviewRange === "custom") {
+      overviewRequestId += 1;
+      document.getElementById("overview-orders").removeAttribute("aria-busy");
+      document.getElementById("overview-range-status").textContent = "Choose a start and end date.";
+    } else {
+      loadOverviewOrders();
+    }
+  });
+
+  document.getElementById("overview-date-apply")?.addEventListener("click", () => {
+    overviewRange = "custom";
+    loadOverviewOrders();
+  });
+
+  document.getElementById("refresh-provider-balance")?.addEventListener("click", refreshProviderBalance);
 
   function canRetry(order) {
     return String(order.payment_status) === "paid" && String(order.delivery_status) === "failed";

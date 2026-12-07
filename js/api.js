@@ -419,6 +419,25 @@ const DataLogsAPI = (() => {
     return data || [];
   }
 
+  async function adminOverviewOrders({ from, to } = {}) {
+    const pageSize = 1000;
+    const rows = [];
+    for (let offset = 0; ; offset += pageSize) {
+      let query = client
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (from) query = query.gte("created_at", from);
+      if (to) query = query.lt("created_at", to);
+      const { data, error } = await query;
+      if (error) throw error;
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) return rows;
+    }
+  }
+
   async function updateOrder(id, patch) {
     const { data, error } = await client.from("orders").update(patch).eq("id", id).select().single();
     if (error) throw error;
@@ -952,6 +971,7 @@ const DataLogsAPI = (() => {
     providerBalance,
     myOrders,
     allOrders,
+    adminOverviewOrders,
     updateOrder,
     allUsers,
     updateUserRole,
