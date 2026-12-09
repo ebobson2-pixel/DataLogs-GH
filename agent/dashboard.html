@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../css/styles.css?v=20">
   <link rel="stylesheet" href="../css/agent.css?v=23">
   <link rel="stylesheet" href="../css/notifications.css?v=2">
+  <link rel="stylesheet" href="dashboard.css?v=1">
 </head>
 <body class="agent-site dash-body plug-dash">
   <div class="dash-shell" id="dash-shell">
@@ -347,11 +348,7 @@
         <section class="dash-panel" data-panel-view="pricing">
           <div class="panel-card markup-card">
             <div class="markup-toolbar">
-              <div class="filters" id="pricing-filters">
-                <button class="filter-btn active" type="button" data-pfilter="mtn">MTN</button>
-                <button class="filter-btn" type="button" data-pfilter="airteltigo">AirtelTigo</button>
-                <button class="filter-btn" type="button" data-pfilter="telecel">Telecel</button>
-              </div>
+              <div class="filters" id="pricing-filters" aria-label="Filter store prices by network"></div>
               <div class="markup-inline">
                 <span>Markup:</span>
                 <input id="markup-percent" type="text" inputmode="decimal" placeholder="+10" autocomplete="off">
@@ -391,12 +388,7 @@
           <div class="panel-card">
             <h3>Agent rates</h3>
             <p class="hint">Buy at agent rates set by admin. Tap a pack, enter the recipient number, and pay.</p>
-            <div class="filters" style="margin-top:14px" id="wholesale-filters">
-              <button class="filter-btn active" type="button" data-wfilter="all">All</button>
-              <button class="filter-btn" type="button" data-wfilter="mtn">MTN</button>
-              <button class="filter-btn" type="button" data-wfilter="airteltigo">AirtelTigo</button>
-              <button class="filter-btn" type="button" data-wfilter="telecel">Telecel</button>
-            </div>
+            <div class="filters" style="margin-top:14px" id="wholesale-filters" aria-label="Filter wholesale bundles by network"></div>
             <div class="wholesale-grid" id="wholesale-grid"></div>
           </div>
         </section>
@@ -555,11 +547,7 @@
             <h3>Prices for your subagents</h3>
             <p class="hint">Set the cost your subagents pay (their base). Must be at or above your own base. Your earn = their cost − your base.</p>
             <div class="markup-toolbar">
-              <div class="filters" id="subagent-pricing-filters">
-                <button class="filter-btn active" type="button" data-spfilter="mtn">MTN</button>
-                <button class="filter-btn" type="button" data-spfilter="airteltigo">AirtelTigo</button>
-                <button class="filter-btn" type="button" data-spfilter="telecel">Telecel</button>
-              </div>
+              <div class="filters" id="subagent-pricing-filters" aria-label="Filter subagent prices by network"></div>
               <div class="markup-inline">
                 <span>Markup:</span>
                 <input id="subagent-markup-percent" type="text" inputmode="decimal" placeholder="+10" autocomplete="off">
@@ -677,6 +665,6 @@
   <script src="../js/checkout.js?v=10"></script>
   <script src="../js/flyer.js?v=8"></script>
   <script src="../js/dash-icons.js?v=1"></script>
-  <script src="../js/dashboard.js?v=35"></script>
+  <script src="../js/dashboard.js?v=37"></script>
 </body>
 </html>

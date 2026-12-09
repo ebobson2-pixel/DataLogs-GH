@@ -40,6 +40,51 @@
   let subagentPriceMap = new Map();
   let storeCache = null;
   const isSubagent = !!profile.parent_agent_id;
+  const packageNetworkOrder = [
+    "mtn",
+    "mtn_express",
+    "mashup",
+    "mtn_special",
+    "airteltigo",
+    "atbigtime",
+    "telecel",
+    "telecel_special",
+  ];
+
+  function packageDisplayLabel(item) {
+    return item.size_gb_text || `${item.gb} GB`;
+  }
+
+  function renderAgentPackageFilters() {
+    const activeNetworks = packageNetworkOrder.filter((network) =>
+      packages.some((item) => item.network === network)
+    );
+    if (!activeNetworks.includes(pricingFilter)) pricingFilter = activeNetworks[0] || "mtn";
+    if (!activeNetworks.includes(subagentPricingFilter)) subagentPricingFilter = activeNetworks[0] || "mtn";
+    if (wholesaleFilter !== "all" && !activeNetworks.includes(wholesaleFilter)) wholesaleFilter = "all";
+
+    const makeNetworkButtons = (key, selected) => activeNetworks.map((network) => `
+      <button class="filter-btn ${selected === network ? "active" : ""}" type="button" data-${key}="${network}" aria-pressed="${selected === network}">
+        ${escapeHtml(NETWORKS[network]?.name || network)}
+      </button>`).join("");
+
+    const pricingFilters = document.getElementById("pricing-filters");
+    const wholesaleFilters = document.getElementById("wholesale-filters");
+    const subagentFilters = document.getElementById("subagent-pricing-filters");
+    if (pricingFilters) {
+      pricingFilters.innerHTML = makeNetworkButtons("pfilter", pricingFilter) ||
+        `<span class="hint">No active packages available.</span>`;
+    }
+    if (wholesaleFilters) {
+      wholesaleFilters.innerHTML = `
+        <button class="filter-btn ${wholesaleFilter === "all" ? "active" : ""}" type="button" data-wfilter="all" aria-pressed="${wholesaleFilter === "all"}">All</button>
+        ${makeNetworkButtons("wfilter", wholesaleFilter)}`;
+    }
+    if (subagentFilters) {
+      subagentFilters.innerHTML = makeNetworkButtons("spfilter", subagentPricingFilter) ||
+        `<span class="hint">No active packages available.</span>`;
+    }
+  }
 
   document.getElementById("user-name").textContent = profile.full_name || "Agent";
   document.getElementById("user-email").textContent = profile.email || profile.authEmail || "";
@@ -467,6 +512,7 @@
     wholesaleFilter = btn.dataset.wfilter;
     document.querySelectorAll("#wholesale-filters .filter-btn").forEach((el) => {
       el.classList.toggle("active", el === btn);
+      el.setAttribute("aria-pressed", String(el === btn));
     });
     renderWholesale();
   });
@@ -477,6 +523,7 @@
     pricingFilter = btn.dataset.pfilter;
     document.querySelectorAll("#pricing-filters .filter-btn").forEach((el) => {
       el.classList.toggle("active", el === btn);
+      el.setAttribute("aria-pressed", String(el === btn));
     });
     const percent = document.getElementById("markup-percent");
     if (percent) percent.value = "";
@@ -893,7 +940,7 @@
         const profit = roundCedi(sell - item.agentPrice);
         return `
           <tr>
-            <td>${item.gb}GB</td>
+            <td>${escapeHtml(packageDisplayLabel(item))}</td>
             <td>${formatCedi(item.agentPrice)}</td>
             <td>
               <input class="markup-sell-input" data-sell-input="${item.id}" type="number" min="0" step="0.01" value="${sell.toFixed(2)}">
@@ -918,7 +965,8 @@
         return `
           <button class="wholesale-card ${item.network}" type="button" data-buy="${item.id}" data-tier="agent">
             <div class="pill" style="background:rgba(0,0,0,0.12);color:inherit">${NETWORKS[item.network].name}</div>
-            <div class="gb">${item.gb}<span style="font-size:1rem"> GB</span></div>
+            <div class="gb">${escapeHtml(packageDisplayLabel(item))}</div>
+            ${item.validity ? `<span class="wholesale-validity">${escapeHtml(item.validity)}</span>` : ""}
             <div class="price-row">
               <span class="now">${formatCedi(item.agentPrice)}</span>
               <span class="was">${formatCedi(item.retail)}</span>
@@ -1838,7 +1886,7 @@
         const earn = roundCedi(cost - item.agentPrice);
         return `
           <tr>
-            <td>${item.gb}GB</td>
+            <td>${escapeHtml(packageDisplayLabel(item))}</td>
             <td>${formatCedi(item.agentPrice)}</td>
             <td>
               <input class="markup-sell-input" data-sub-cost-input="${item.id}" type="number" min="0" step="0.01" value="${cost.toFixed(2)}">
@@ -1948,6 +1996,7 @@
     subagentPricingFilter = btn.dataset.spfilter;
     document.querySelectorAll("#subagent-pricing-filters .filter-btn").forEach((el) => {
       el.classList.toggle("active", el === btn);
+      el.setAttribute("aria-pressed", String(el === btn));
     });
     renderSubagentPricing();
   });
@@ -2046,6 +2095,7 @@
     window.__PACKAGES_AVAILABLE = settings?.packages_available !== false;
     packages = window.__PACKAGES_AVAILABLE ? await DataLogsAPI.fetchPackages() : [];
     window.__PACKAGES = packages;
+    renderAgentPackageFilters();
     const prices = await DataLogsAPI.getAgentStorePrices(profile.id);
     priceMap = new Map(prices.map((p) => [p.package_id, Number(p.profit)]));
     if (!isSubagent) {

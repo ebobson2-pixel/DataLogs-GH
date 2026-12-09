@@ -1,5 +1,6 @@
 (function memberDashboard() {
   const shell = document.getElementById("member-shell");
+  const memberNav = document.querySelector(".member-nav");
   const profileName = document.getElementById("member-name");
   const profileEmail = document.getElementById("member-email");
   const rangeLabels = {
@@ -23,6 +24,15 @@
   let activeNetwork = "all";
   let ordersLoaded = false;
   let orderRefreshTimer = 0;
+
+  function syncMemberNavOrientation() {
+    memberNav?.setAttribute(
+      "aria-orientation",
+      window.matchMedia("(max-width: 980px)").matches ? "vertical" : "horizontal"
+    );
+  }
+  syncMemberNavOrientation();
+  window.addEventListener("resize", syncMemberNavOrientation);
 
   function showAlert(message, kind) {
     const alertBox = document.getElementById("member-alert");

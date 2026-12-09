@@ -1,0 +1,28 @@
+.plug-dash .wholesale-card {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+}
+
+.plug-dash .wholesale-card.mtn_express,
+.plug-dash .wholesale-card.mtn_special {
+  background: linear-gradient(145deg, #ffe879, #f8bd35);
+  color: #24200f;
+}
+
+.plug-dash .wholesale-card.mashup,
+.plug-dash .wholesale-card.atbigtime {
+  background: linear-gradient(145deg, #72c9ff, #3977ee);
+  color: #fff;
+}
+
+.plug-dash .wholesale-card.telecel_special {
+  background: linear-gradient(145deg, #ff777e, #d52d45);
+  color: #fff;
+}
+
+.plug-dash .wholesale-validity {
+  font-size: 0.72rem;
+  font-weight: 650;
+  opacity: 0.82;
+}

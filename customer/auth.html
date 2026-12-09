@@ -6,35 +6,53 @@
   <title>Customer sign in &mdash; DataLogs GH</title>
   <link rel="stylesheet" href="../css/styles.css?v=21">
   <link rel="stylesheet" href="../css/agent.css?v=13">
+  <link rel="stylesheet" href="auth.css?v=1">
 </head>
-<body class="auth-body">
+<body class="auth-body customer-auth-page">
   <section class="auth-brand">
-    <div>
+    <div class="customer-auth-brand-copy">
       <a class="logo" href="../index.html">DataLogs <span>GH</span></a>
-      <p class="kicker" style="margin-top:36px">Customer account</p>
-      <h1>Buy faster.<br><em>Track orders.</em></h1>
-      <p class="lede">Save beneficiaries, buy again in one tap, and view your order history.</p>
+      <p class="kicker customer-auth-kicker">YOUR PERSONAL DATA SPACE</p>
+      <h1>Buy with ease.<br><em>Stay in control.</em></h1>
+      <p class="lede">A brighter, simpler way to manage bundles for you and the people you care about.</p>
+      <div class="customer-auth-benefits" aria-label="Member account benefits">
+        <article class="customer-auth-benefit">
+          <span aria-hidden="true">01</span>
+          <div><strong>Track every order</strong><small>See delivery updates in one place.</small></div>
+        </article>
+        <article class="customer-auth-benefit">
+          <span aria-hidden="true">02</span>
+          <div><strong>Save your people</strong><small>Keep recipient numbers ready.</small></div>
+        </article>
+        <article class="customer-auth-benefit">
+          <span aria-hidden="true">03</span>
+          <div><strong>Buy again quickly</strong><small>Repeat a past bundle in a tap.</small></div>
+        </article>
+      </div>
+      <div class="customer-auth-trust"><span>Secure account</span><span>Fast MoMo checkout</span><span>Helpful order history</span></div>
     </div>
   </section>
   <section class="auth-panel">
     <div class="auth-card">
       <div class="auth-tabs" role="tablist">
-        <button class="auth-tab active" type="button" data-auth-tab="login">Sign in</button>
-        <button class="auth-tab" type="button" data-auth-tab="signup">Create account</button>
+        <button class="auth-tab active" id="customer-login-tab" type="button" role="tab" aria-controls="login-form" aria-selected="true" data-auth-tab="login">Sign in</button>
+        <button class="auth-tab" id="customer-signup-tab" type="button" role="tab" aria-controls="signup-form" aria-selected="false" data-auth-tab="signup">Create account</button>
       </div>
-      <form class="auth-form active form" id="login-form" data-auth-form="login">
+      <form class="auth-form active form" id="login-form" role="tabpanel" aria-labelledby="customer-login-tab" aria-hidden="false" data-auth-form="login">
         <h2>Welcome back</h2>
-        <label>Email<input type="email" name="email" required></label>
-        <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+        <p class="customer-auth-form-intro">Sign in to see your orders, saved numbers, and purchase summary.</p>
+        <label>Email<input type="email" name="email" autocomplete="email" required></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
         <p class="error" id="login-error" hidden></p>
         <button class="btn btn-primary btn-full" type="submit">Sign in</button>
       </form>
-      <form class="auth-form form" id="signup-form" data-auth-form="signup">
+      <form class="auth-form form" id="signup-form" role="tabpanel" aria-labelledby="customer-signup-tab" aria-hidden="true" data-auth-form="signup">
         <h2>Create account</h2>
-        <label>Full name<input type="text" name="name" required></label>
-        <label>Email<input type="email" name="email" required></label>
-        <label>Phone<input type="tel" name="phone" required placeholder="024 000 0000"></label>
-        <label>Password<input type="password" name="password" required minlength="6"></label>
+        <p class="customer-auth-form-intro">Create your free member account to keep your data purchases together.</p>
+        <label>Full name<input type="text" name="name" autocomplete="name" required></label>
+        <label>Email<input type="email" name="email" autocomplete="email" required></label>
+        <label>Phone<input type="tel" name="phone" autocomplete="tel" required placeholder="024 000 0000"></label>
+        <label>Password<input type="password" name="password" autocomplete="new-password" required minlength="6"></label>
         <p class="error" id="signup-error" hidden></p>
         <button class="btn btn-primary btn-full" type="submit">Create account</button>
       </form>
@@ -58,8 +76,16 @@
 
       document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
         tab.addEventListener("click", () => {
-          document.querySelectorAll("[data-auth-tab]").forEach((t) => t.classList.toggle("active", t === tab));
-          document.querySelectorAll("[data-auth-form]").forEach((f) => f.classList.toggle("active", f.dataset.authForm === tab.dataset.authTab));
+          document.querySelectorAll("[data-auth-tab]").forEach((item) => {
+            const active = item === tab;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-selected", String(active));
+          });
+          document.querySelectorAll("[data-auth-form]").forEach((form) => {
+            const active = form.dataset.authForm === tab.dataset.authTab;
+            form.classList.toggle("active", active);
+            form.setAttribute("aria-hidden", String(!active));
+          });
         });
       });
 
